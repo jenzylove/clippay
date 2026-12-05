@@ -1,0 +1,27 @@
+{
+  "name": "clippay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ClipPay — Autonomous YouTube Shorts Clipping Verification & Local-Currency Creator Payout Agent on Celo Mainnet",
+  "workspaces": [
+    "packages/core",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w @clippay/api\" \"npm run dev -w @clippay/web\"",
+    "dev:api": "npm run dev -w @clippay/api",
+    "dev:web": "npm run dev -w @clippay/web",
+    "build": "npm run build -w @clippay/core && npm run build -w @clippay/api && npm run build -w @clippay/web",
+    "test": "vitest run",
+    "register:agents": "tsx scripts/register-agents.ts",
+    "setup:altana": "tsx scripts/setup-altana.ts",
+    "verify:proofs": "tsx scripts/verify-proofs.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}
