@@ -1,5 +1,17 @@
-import { describe, expect, it } from "vitest";
-import app from "../src/index.js";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "clippay-api-test-"));
+process.env.CLIPPAY_DB_PATH = path.join(tmpDir, "api-test.sqlite");
+
+const { default: app, db } = await import("../src/index.js");
+
+afterAll(() => {
+  db.close();
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
 
 describe("ClipPay Hono API (Self Agent ID + x402 + Guardrails)", () => {
   it("blocks unverified bot submissions to /api/verify-clip with HTTP 403", async () => {

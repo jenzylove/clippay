@@ -41,7 +41,7 @@ import { createCeloX402Server, enforceX402OrWaive } from "./x402.js";
 const app = new Hono();
 app.use("/*", cors());
 
-const db = new ClipPayDatabase();
+export const db = new ClipPayDatabase();
 const selfVerifier = createClipPaySelfVerifier();
 const { facilitator } = createCeloX402Server();
 

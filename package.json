@@ -2,6 +2,7 @@
   "name": "clippay",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "ClipPay — Autonomous YouTube Shorts Clipping Verification & Local-Currency Creator Payout Agent on Celo Mainnet",
   "workspaces": [
     "packages/core",
