@@ -2,6 +2,9 @@
 
 **Autonomous YouTube Shorts clipping verification and instant local-currency creator payouts on Celo Mainnet (`42220`).**
 
+- **Live Production App:** https://clippay-jet.vercel.app
+- **Source Repository:** https://github.com/jenzylove/clippay
+
 Built for **Celo Devs × Loops House — Agents Open for Business** targeting:
 - **Track 1 — Stablecoin Corridors (Textile FX):** Converts brand `USD₮` campaign budgets into **`cNGN`**, **`IDRX`**, **`wBRL`**, **`wARS`**, **`wMXN`**, and **`wCOP`** atomically via Textile FX v2 RFQ (`LimitOrderReactor` + `Permit2`).
 - **Track 3 — Self Agent ID (Verified Agent Payments):** Gates `/api/verify-clip` with `SelfAgentVerifier` (`.network("mainnet").requireAge(18).sybilLimit(1)` + optional `SELF_REQUIRE_OFAC=true` for passport-only campaigns) + `x402` (`https://api.x402.celo.org`) to block burner bot farms and waive verification fees for proven Tier 2 ERC-8004 creators.

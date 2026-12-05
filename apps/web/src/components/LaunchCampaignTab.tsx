@@ -92,12 +92,12 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
     <div className="grid gap-6 lg:grid-cols-12">
       <form
         onSubmit={handleCreate}
-        className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6 lg:col-span-6"
+        className="space-y-4 rounded-3xl border border-white/[0.08] bg-[#0B0F14] p-6 sm:p-7 lg:col-span-6"
       >
         <div>
-          <h3 className="text-lg font-semibold text-white">Launch Clipping Campaign</h3>
-          <p className="mt-1 text-sm text-slate-400">
-            Configure payout rules backed by your non-custodial Altana Smart Wallet session cap on
+          <h3 className="font-display text-xl font-bold text-white">Launch Clipping Campaign</h3>
+          <p className="mt-1 text-sm text-zinc-400">
+            Configure deterministic payout caps backed by your non-custodial Altana Smart Wallet on
             Celo Mainnet.
           </p>
         </div>
@@ -136,7 +136,7 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
             required
           />
           <InputField
-            label="Rate per 1,000 Views ($ USD₮)"
+            label="Rate / 1,000 Views ($ USD₮)"
             type="number"
             step="0.1"
             value={ratePer1kUsdt}
@@ -163,7 +163,7 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
             required
           />
           <InputField
-            label="Session Expiry (Days)"
+            label="Expiry (Days)"
             type="number"
             value={expiryDays}
             onChange={setExpiryDays}
@@ -171,24 +171,24 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
           />
         </div>
 
-        <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs text-slate-300">
-          <label className="flex items-center gap-2">
+        <div className="space-y-2 rounded-2xl border border-white/[0.08] bg-[#05070A] p-3.5 text-xs text-zinc-300">
+          <label className="flex items-center gap-2.5">
             <input
               type="checkbox"
               checked={allowPreExistingVideo}
               onChange={(e) => setAllowPreExistingVideo(e.target.checked)}
-              className="accent-emerald-500"
+              className="accent-[#FCFF52]"
             />
-            Allow existing YouTube Shorts (useful for verifying live channels immediately)
+            Allow existing YouTube Shorts (immediate channel verification)
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex items-center gap-2.5">
             <input
               type="checkbox"
               checked={mintNewAltanaSession}
               onChange={(e) => setMintNewAltanaSession(e.target.checked)}
-              className="accent-emerald-500"
+              className="accent-[#FCFF52]"
             />
-            Grant a fresh on-chain Altana KeyStore session key right now (uses BRAND_ADMIN_PRIVATE_KEY)
+            Grant a fresh on-chain Altana KeyStore session key now
           </label>
         </div>
 
@@ -198,7 +198,7 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
           </div>
         )}
         {message && (
-          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+          <div className="rounded-xl border border-[#35D07F]/40 bg-[#35D07F]/10 p-3 text-sm text-[#35D07F]">
             {message}
           </div>
         )}
@@ -206,7 +206,7 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-amber-300 disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FCFF52] px-4 py-3.5 text-sm font-bold text-[#05070A] transition hover:bg-[#eef141] disabled:opacity-50"
         >
           <PlusCircle className="h-4 w-4" />
           {submitting ? "Creating Campaign..." : "Launch Campaign"}
@@ -214,9 +214,17 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
       </form>
 
       <div className="space-y-4 lg:col-span-6">
-        <h3 className="text-lg font-semibold text-white">Active Vault Policies & Kill Switches</h3>
+        <div>
+          <h3 className="font-display text-xl font-bold text-white">
+            Active Vault Policies & Kill Switches
+          </h3>
+          <p className="mt-1 text-sm text-zinc-400">
+            Every campaign runs strictly under an on-chain Altana KeyStore policy with 1-tx
+            revocation.
+          </p>
+        </div>
         {campaigns.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-6 text-sm text-slate-400">
+          <div className="rounded-3xl border border-dashed border-white/12 bg-[#0B0F14]/50 p-6 text-sm text-zinc-400">
             No campaigns created yet. Launch one on the left to bind an Altana Smart Wallet session
             policy.
           </div>
@@ -226,25 +234,26 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
             return (
               <div
                 key={c.id}
-                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3"
+                className="space-y-4 rounded-3xl border border-white/[0.08] bg-[#0B0F14] p-5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h4 className="font-semibold text-white">{c.title}</h4>
+                      <h4 className="font-display font-bold text-white">{c.title}</h4>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
                           c.sessionStatus === "active"
-                            ? "bg-emerald-500/15 text-emerald-300"
+                            ? "bg-[#35D07F]/15 text-[#35D07F]"
                             : "bg-rose-500/15 text-rose-300"
                         }`}
                       >
                         {c.sessionStatus}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400">
-                      {c.brandName} · Tag: <code className="text-slate-200">{c.requiredTag}</code> ·{" "}
-                      ${c.ratePer1kUsdt}/1k views · Max ${c.maxPerClipUsdt}/clip
+                    <p className="mt-1 text-xs text-zinc-400">
+                      {c.brandName} · Tag:{" "}
+                      <code className="font-mono text-zinc-200">{c.requiredTag}</code> · $
+                      {c.ratePer1kUsdt}/1k views · Max ${c.maxPerClipUsdt}/clip
                     </p>
                   </div>
                   {c.sessionStatus === "active" && (
@@ -252,7 +261,7 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
                       type="button"
                       onClick={() => handleRevoke(c.id)}
                       disabled={revokingId === c.id}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
                     >
                       <ShieldOff className="h-3.5 w-3.5" />
                       {revokingId === c.id ? "Revoking..." : "1-Tx Revoke"}
@@ -261,24 +270,24 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
                 </div>
 
                 <div>
-                  <div className="mb-1 flex justify-between text-xs text-slate-400">
-                    <span className="inline-flex items-center gap-1">
-                      <Lock className="h-3 w-3 text-emerald-400" />
-                      Altana Spend Cap
+                  <div className="mb-1.5 flex justify-between text-xs text-zinc-400">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Lock className="h-3.5 w-3.5 text-[#FCFF52]" />
+                      Altana KeyStore Spend Cap
                     </span>
-                    <span className="font-mono text-slate-200">
+                    <span className="font-mono font-semibold text-zinc-200">
                       ${c.spentUsdt.toFixed(2)} / ${c.totalBudgetUsdt.toFixed(2)} USD₮
                     </span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-950">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#05070A]">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all"
-                      style={{ width: `${pct}%` }}
+                      className="h-full rounded-full bg-gradient-to-r from-[#35D07F] to-[#FCFF52] transition-all"
+                      style={{ width: `${Math.max(4, pct)}%` }}
                     />
                   </div>
                 </div>
 
-                <div className="text-[11px] font-mono text-slate-500 truncate">
+                <div className="truncate rounded-xl border border-white/[0.06] bg-[#05070A] px-3 py-2 font-mono text-[11px] text-zinc-400">
                   Vault: {c.altanaWalletAddress}
                 </div>
               </div>
@@ -309,7 +318,9 @@ function InputField({
 }) {
   return (
     <div className="space-y-1">
-      <label className="text-xs font-medium uppercase tracking-wide text-slate-300">{label}</label>
+      <label className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        {label}
+      </label>
       <input
         type={type}
         step={step}
@@ -317,7 +328,7 @@ function InputField({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-500"
+        className="w-full rounded-xl border border-white/10 bg-[#05070A] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 outline-none transition focus:border-[#FCFF52]/60"
       />
     </div>
   );

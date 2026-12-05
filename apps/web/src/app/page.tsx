@@ -1,14 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  Activity,
-  Film,
-  Rocket,
-  ShieldAlert,
-  Sparkles,
-  Wallet,
-} from "lucide-react";
+import { Film, Rocket, ShieldAlert } from "lucide-react";
 import {
   apiFetch,
   type Campaign,
@@ -17,11 +10,15 @@ import {
   type ProofItem,
   type Submission,
 } from "@/lib/api";
+import { Navbar } from "@/components/Navbar";
+import { HeroSection } from "@/components/HeroSection";
 import { CorridorTicker } from "@/components/CorridorTicker";
+import { HowItWorksSection } from "@/components/HowItWorksSection";
 import { ClaimPayoutTab } from "@/components/ClaimPayoutTab";
 import { LaunchCampaignTab } from "@/components/LaunchCampaignTab";
 import { GuardrailLabTab } from "@/components/GuardrailLabTab";
 import { ProofLedgerPanel } from "@/components/ProofLedgerPanel";
+import { Footer } from "@/components/Footer";
 
 type ActiveTab = "claim" | "launch" | "lab";
 
@@ -70,159 +67,139 @@ export default function HomePage() {
     void loadCorridors();
   }, [loadAll, loadCorridors]);
 
+  function jumpToStudio(nextTab?: ActiveTab) {
+    if (nextTab) setTab(nextTab);
+    document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" });
+  }
+
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-      {/* Header */}
-      <header className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900/75 p-6 backdrop-blur md:flex-row md:items-center">
-        <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-            <Sparkles className="h-3.5 w-3.5" />
-            Celo Mainnet (42220) · Textile FX · Self Agent ID · Altana · ERC-8004
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight text-white">
-            Clip<span className="text-emerald-400">Pay</span>
-          </h1>
-          <p className="max-w-2xl text-sm text-slate-400">
-            Autonomous YouTube Shorts clipping payouts. Verify real ownership and views with Self
-            Agent ID + x402, cap campaign risk on-chain via Altana, and pay creators instantly in
-            Naira (<code className="text-slate-200">cNGN</code>), Rupiah (
-            <code className="text-slate-200">IDRX</code>), or Reais (
-            <code className="text-slate-200">wBRL</code>).
-          </p>
-        </div>
+    <div className="min-h-screen bg-[#05070A] text-zinc-100">
+      {/* Sticky Top Navbar */}
+      <Navbar health={health} apiOffline={apiOffline} onJumpToStudio={jumpToStudio} />
 
-        <div className="grid grid-cols-2 gap-2.5 text-xs">
-          <StatusPill
-            icon={<Activity className="h-3.5 w-3.5 text-emerald-400" />}
-            label="Celo Mainnet"
-            value={
-              health?.rpcHealthy && health.blockNumber
-                ? `Block #${Number(health.blockNumber).toLocaleString()}`
-                : apiOffline
-                  ? "API Offline"
-                  : "Connecting..."
-            }
-          />
-          <StatusPill
-            icon={<Wallet className="h-3.5 w-3.5 text-amber-400" />}
-            label="Altana Vault"
-            value={
-              health?.altana.usdtBalance
-                ? `${Number(health.altana.usdtBalance).toFixed(2)} USD₮`
-                : health?.altana.configured
-                  ? "Configured"
-                  : "Run setup:altana"
-            }
-          />
-        </div>
-      </header>
+      {/* Flagship Editorial Hero + Live Settlement Visualizer */}
+      <HeroSection
+        health={health}
+        corridors={corridors}
+        proofs={proofs}
+        onJumpToStudio={(t) => jumpToStudio(t)}
+      />
 
-      {apiOffline && (
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
-          ClipPay API is not reachable at <code className="font-mono">http://localhost:4000</code>.
-          Start both servers with <code className="font-mono text-white">npm run dev</code>.
-        </div>
-      )}
-
-      {/* Live Textile FX Corridor Rates */}
+      {/* Live Textile FX v2 Liquidity Ribbon */}
       <CorridorTicker
         corridors={corridors}
         loading={corridorsLoading}
         onRefresh={() => void loadCorridors()}
       />
 
-      {/* Primary Workflow Navigation */}
-      <nav className="flex flex-wrap gap-2">
-        <TabButton
-          active={tab === "claim"}
-          onClick={() => setTab("claim")}
-          icon={<Film className="h-4 w-4" />}
-          label="Claim Payout (Clipper)"
-        />
-        <TabButton
-          active={tab === "launch"}
-          onClick={() => setTab("launch")}
-          icon={<Rocket className="h-4 w-4" />}
-          label={`Launch Campaign (${campaigns.length})`}
-        />
-        <TabButton
-          active={tab === "lab"}
-          onClick={() => setTab("lab")}
-          icon={<ShieldAlert className="h-4 w-4" />}
-          label="Attack & Guardrail Lab"
-        />
-      </nav>
+      {/* Problem/Solution Contrast, 4-Step Pipeline & Protocol Track Matrix */}
+      <HowItWorksSection />
 
-      {/* Active Tab */}
-      <section>
-        {tab === "claim" && (
-          <ClaimPayoutTab
-            campaigns={campaigns}
-            clipperAgentId={health?.erc8004.clipperAgentId ?? null}
-            onClaimCompleted={() => void loadAll()}
-          />
-        )}
-        {tab === "launch" && (
-          <LaunchCampaignTab campaigns={campaigns} onChanged={() => void loadAll()} />
-        )}
-        {tab === "lab" && <GuardrailLabTab onProofAdded={() => void loadAll()} />}
+      {/* Interactive Live Studio Section */}
+      <section
+        id="studio"
+        className="border-y border-white/[0.08] bg-gradient-to-b from-[#080C12] to-[#05070A] py-20"
+      >
+        <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <div className="font-mono text-xs font-semibold uppercase tracking-widest text-[#FCFF52]">
+                Interactive Mainnet Console
+              </div>
+              <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                ClipPay Live Studio
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm text-zinc-400">
+                Every action below hits live Celo Mainnet (`42220`), YouTube Data API v3, Textile
+                FX v2, Self Agent ID, and Altana KeyStore — zero simulated endpoints.
+              </p>
+            </div>
+
+            {/* Segmented Control */}
+            <nav className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-white/[0.08] bg-[#0B0F14] p-1.5">
+              <TabButton
+                active={tab === "claim"}
+                onClick={() => setTab("claim")}
+                icon={<Film className="h-4 w-4" />}
+                label="Claim Payout"
+              />
+              <TabButton
+                active={tab === "launch"}
+                onClick={() => setTab("launch")}
+                icon={<Rocket className="h-4 w-4" />}
+                label={`Brand Vault (${campaigns.length})`}
+              />
+              <TabButton
+                active={tab === "lab"}
+                onClick={() => setTab("lab")}
+                icon={<ShieldAlert className="h-4 w-4" />}
+                label="Guardrail Lab"
+              />
+            </nav>
+          </div>
+
+          {apiOffline && (
+            <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
+              ClipPay API is temporarily unreachable. Refresh the page or check{" "}
+              <code className="font-mono text-white">/api/health</code>.
+            </div>
+          )}
+
+          <div>
+            {tab === "claim" && (
+              <ClaimPayoutTab
+                campaigns={campaigns}
+                clipperAgentId={health?.erc8004.clipperAgentId ?? null}
+                onClaimCompleted={() => void loadAll()}
+              />
+            )}
+            {tab === "launch" && (
+              <LaunchCampaignTab campaigns={campaigns} onChanged={() => void loadAll()} />
+            )}
+            {tab === "lab" && <GuardrailLabTab onProofAdded={() => void loadAll()} />}
+          </div>
+
+          {submissions.length > 0 && (
+            <div className="rounded-3xl border border-white/[0.08] bg-[#0B0F14] p-6">
+              <h3 className="font-display mb-4 text-lg font-bold text-white">
+                Recent Verified Clip Claims
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-white/[0.08] font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                    <tr>
+                      <th className="pb-3 pr-4">Video</th>
+                      <th className="pb-3 pr-4">Agent ID</th>
+                      <th className="pb-3 pr-4">Delta Views</th>
+                      <th className="pb-3 pr-4">Local Payout</th>
+                      <th className="pb-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06]">
+                    {submissions.map((s) => (
+                      <tr key={s.id} className="text-zinc-200">
+                        <td className="py-3 pr-4 font-medium">{s.videoTitle}</td>
+                        <td className="py-3 pr-4 font-mono text-[#35D07F]">#{s.clipperAgentId}</td>
+                        <td className="py-3 pr-4 font-mono">{s.paidDeltaViews.toLocaleString()}</td>
+                        <td className="py-3 pr-4 font-mono font-semibold text-[#FCFF52]">
+                          {s.payoutLocalFormatted}
+                        </td>
+                        <td className="py-3 font-mono uppercase">{s.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Recent Verified Submissions */}
-      {submissions.length > 0 && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-          <h3 className="mb-3 text-base font-semibold text-white">Recent Verified Clip Claims</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 text-slate-400">
-                <tr>
-                  <th className="pb-2 pr-4">Video</th>
-                  <th className="pb-2 pr-4">Agent ID</th>
-                  <th className="pb-2 pr-4">Delta Views</th>
-                  <th className="pb-2 pr-4">Local Payout</th>
-                  <th className="pb-2">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/70">
-                {submissions.map((s) => (
-                  <tr key={s.id} className="text-slate-200">
-                    <td className="py-2.5 pr-4 font-medium">{s.videoTitle}</td>
-                    <td className="py-2.5 pr-4 font-mono text-emerald-300">#{s.clipperAgentId}</td>
-                    <td className="py-2.5 pr-4 font-mono">{s.paidDeltaViews.toLocaleString()}</td>
-                    <td className="py-2.5 pr-4 font-mono text-amber-300">
-                      {s.payoutLocalFormatted}
-                    </td>
-                    <td className="py-2.5 uppercase">{s.status}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/* Pinned On-Chain Mainnet Proof Ledger */}
+      {/* Verified On-Chain Proof Ledger */}
       <ProofLedgerPanel builderCode={health?.builderCode ?? ""} proofs={proofs} />
-    </main>
-  );
-}
 
-function StatusPill({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5">
-      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-400">
-        {icon}
-        {label}
-      </div>
-      <div className="mt-0.5 font-mono text-xs font-semibold text-white">{value}</div>
+      {/* Grounded Architectural Footer */}
+      <Footer builderCode={health?.builderCode ?? ""} />
     </div>
   );
 }
@@ -242,10 +219,10 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+      className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
         active
-          ? "bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20"
-          : "border border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-700 hover:text-white"
+          ? "bg-[#FCFF52] text-[#05070A] shadow-[0_0_20px_rgba(252,255,82,0.18)]"
+          : "text-zinc-400 hover:bg-white/[0.04] hover:text-white"
       }`}
     >
       {icon}

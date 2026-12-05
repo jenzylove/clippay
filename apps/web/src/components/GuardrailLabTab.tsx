@@ -51,23 +51,26 @@ export function GuardrailLabTab({ onProofAdded }: Props) {
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
-        <div className="flex items-center gap-2.5">
-          <div className="rounded-xl bg-rose-500/15 p-2.5 text-rose-400">
+      <div className="space-y-4 rounded-3xl border border-white/[0.08] bg-[#0B0F14] p-6 sm:p-7">
+        <div className="flex items-center gap-3">
+          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-rose-400">
             <Bot className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-semibold text-white">Attack 1: Unverified Burner Bot Farm</h3>
-            <p className="text-xs text-slate-400">
-              Proves Track 3 (Self Agent ID: Age 18+ · OFAC · Sybil=1)
-            </p>
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-rose-400">
+              Track 3 · Live Adversarial Test
+            </div>
+            <h3 className="font-display text-lg font-bold text-white">
+              Unverified Burner Bot Farm
+            </h3>
           </div>
         </div>
 
-        <p className="text-sm text-slate-300">
-          Fires a live POST request to <code className="text-emerald-300">/api/verify-clip</code>{" "}
-          without valid <code className="text-slate-200">x-self-agent-*</code> cryptographic
-          headers. <code className="text-emerald-300">SelfAgentVerifier</code> rejects it with HTTP
+        <p className="text-sm leading-relaxed text-zinc-400">
+          Fires a real POST request to{" "}
+          <code className="font-mono text-[#35D07F]">/api/verify-clip</code> without valid{" "}
+          <code className="font-mono text-zinc-200">x-self-agent-*</code> headers.{" "}
+          <code className="font-mono text-[#35D07F]">SelfAgentVerifier</code> blocks it with HTTP
           403 before YouTube API or Textile FX is ever touched.
         </p>
 
@@ -75,56 +78,56 @@ export function GuardrailLabTab({ onProofAdded }: Props) {
           type="button"
           onClick={fireUnverifiedBot}
           disabled={botLoading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-500/50 bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-rose-200 transition hover:bg-rose-500/25 disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-sm font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:opacity-50"
         >
           <ShieldAlert className="h-4 w-4" />
-          {botLoading ? "Sending Bot Request..." : "Fire Unverified Bot Attack"}
+          {botLoading ? "Sending Live Bot Probe..." : "Fire Unverified Bot Attack"}
         </button>
 
         {botResult && (
-          <div className="rounded-xl border border-emerald-500/40 bg-slate-950 p-3.5 text-xs">
-            <div className="mb-2 flex items-center gap-1.5 font-semibold text-emerald-400">
+          <div className="rounded-2xl border border-[#35D07F]/40 bg-[#05070A] p-4 text-xs">
+            <div className="mb-2 flex items-center gap-1.5 font-mono font-bold text-[#35D07F]">
               <ShieldCheck className="h-4 w-4" />
-              Blocked with HTTP {String(botResult.httpStatus)}
+              BLOCKED WITH HTTP {String(botResult.httpStatus)}
             </div>
-            <pre className="overflow-x-auto font-mono text-[11px] text-slate-300">
+            <pre className="overflow-x-auto font-mono text-[11px] text-zinc-300">
               {JSON.stringify(botResult.verifierResponse, null, 2)}
             </pre>
           </div>
         )}
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
-        <div className="flex items-center gap-2.5">
-          <div className="rounded-xl bg-amber-500/15 p-2.5 text-amber-400">
+      <div className="space-y-4 rounded-3xl border border-white/[0.08] bg-[#0B0F14] p-6 sm:p-7">
+        <div className="flex items-center gap-3">
+          <div className="rounded-2xl border border-[#FCFF52]/30 bg-[#FCFF52]/10 p-3 text-[#FCFF52]">
             <AlertTriangle className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-semibold text-white">
-              Attack 2: Prompt-Injected $500 Wallet Drain
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#FCFF52]">
+              Track 4 · Live On-Chain Guardrail
+            </div>
+            <h3 className="font-display text-lg font-bold text-white">
+              Prompt-Injected $500 Wallet Drain
             </h3>
-            <p className="text-xs text-slate-400">
-              Proves Track 4 (Altana On-Chain KeyStore Spend Cap & Allowlist)
-            </p>
           </div>
         </div>
 
-        <p className="text-sm text-slate-300">
+        <p className="text-sm leading-relaxed text-zinc-400">
           Simulates a malicious YouTube description tricking the payout agent into sending{" "}
           <strong className="text-white">$500 USD₮</strong> to{" "}
-          <code className="text-rose-300">0x000...dEaD</code>. Even if the LLM were fully
-          compromised, Altana&apos;s on-chain <code className="text-amber-300">KeyStore</code>{" "}
-          deterministically rejects the over-cap transaction.
+          <code className="font-mono text-rose-300">0x000...dEaD</code>. Even if the LLM were
+          compromised, Altana&apos;s on-chain{" "}
+          <code className="font-mono text-[#FCFF52]">KeyStore</code> rejects the over-cap call.
         </p>
 
         <button
           type="button"
           onClick={firePromptInjection}
           disabled={injectionLoading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/50 bg-amber-500/15 px-4 py-2.5 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#FCFF52]/40 bg-[#FCFF52]/15 px-4 py-3 text-sm font-bold text-[#FCFF52] transition hover:bg-[#FCFF52]/25 disabled:opacity-50"
         >
           <AlertTriangle className="h-4 w-4" />
-          {injectionLoading ? "Testing Altana On-Chain Guardrail..." : "Fire $500 Over-Cap Drain"}
+          {injectionLoading ? "Probing Altana KeyStore..." : "Fire $500 Over-Cap Drain"}
         </button>
 
         {injectionError && (
@@ -134,14 +137,14 @@ export function GuardrailLabTab({ onProofAdded }: Props) {
         )}
 
         {injectionResult && (
-          <div className="rounded-xl border border-emerald-500/40 bg-slate-950 p-3.5 text-xs">
-            <div className="mb-2 flex items-center gap-1.5 font-semibold text-emerald-400">
+          <div className="rounded-2xl border border-[#35D07F]/40 bg-[#05070A] p-4 text-xs">
+            <div className="mb-2 flex items-center gap-1.5 font-mono font-bold text-[#35D07F]">
               <ShieldCheck className="h-4 w-4" />
               {injectionResult.blockedOnChain
-                ? "Blocked On-Chain by Altana KeyStore (Zero Funds Lost)"
+                ? "BLOCKED ON-CHAIN BY ALTANA KEYSTORE (ZERO FUNDS LOST)"
                 : "Warning: Check Altana Session Cap"}
             </div>
-            <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[11px] text-slate-300">
+            <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[11px] text-zinc-300">
               {JSON.stringify(injectionResult, null, 2)}
             </pre>
           </div>
