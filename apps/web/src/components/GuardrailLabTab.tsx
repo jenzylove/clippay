@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Bot, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
 interface Props {
@@ -50,105 +50,106 @@ export function GuardrailLabTab({ onProofAdded }: Props) {
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-2">
-      <div className="space-y-4 rounded-3xl border border-white/[0.08] bg-[#0B0F14] p-6 sm:p-7">
-        <div className="flex items-center gap-3">
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3 text-rose-400">
-            <Bot className="h-5 w-5" />
+    <div className="divide-y divide-[#ECEEF2] border-y border-[#ECEEF2]">
+      {/* Attack 1 */}
+      <div className="grid gap-6 py-8 lg:grid-cols-12">
+        <div className="space-y-2 lg:col-span-5">
+          <div className="font-mono text-[11.5px] font-semibold text-[#E63946]">
+            Attack 01 · Self Agent ID gate
           </div>
-          <div>
-            <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-rose-400">
-              Track 3 · Live Adversarial Test
-            </div>
-            <h3 className="font-display text-lg font-bold text-white">
-              Unverified Burner Bot Farm
-            </h3>
-          </div>
+          <h3 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#0D0E11]">
+            Unverified burner bot farm
+          </h3>
+          <p className="text-[14.5px] leading-relaxed text-[#525866]">
+            Fires a live POST to <code className="font-mono text-[#0D0E11]">/api/verify-clip</code>{" "}
+            without valid Self Agent ID headers. Blocked with HTTP 403 before YouTube API or funds
+            are touched.
+          </p>
         </div>
 
-        <p className="text-sm leading-relaxed text-zinc-400">
-          Fires a real POST request to{" "}
-          <code className="font-mono text-[#35D07F]">/api/verify-clip</code> without valid{" "}
-          <code className="font-mono text-zinc-200">x-self-agent-*</code> headers.{" "}
-          <code className="font-mono text-[#35D07F]">SelfAgentVerifier</code> blocks it with HTTP
-          403 before YouTube API or Textile FX is ever touched.
-        </p>
+        <div className="space-y-4 lg:col-span-7">
+          <button
+            type="button"
+            onClick={fireUnverifiedBot}
+            disabled={botLoading}
+            className="inline-flex items-center gap-2 rounded-full bg-[#0D0E11] px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-[#E63946] disabled:opacity-50"
+          >
+            <ShieldAlert className="h-4 w-4" />
+            {botLoading ? "Sending unsigned bot..." : "Fire unverified bot attack"}
+          </button>
 
-        <button
-          type="button"
-          onClick={fireUnverifiedBot}
-          disabled={botLoading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-sm font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:opacity-50"
-        >
-          <ShieldAlert className="h-4 w-4" />
-          {botLoading ? "Sending Live Bot Probe..." : "Fire Unverified Bot Attack"}
-        </button>
-
-        {botResult && (
-          <div className="rounded-2xl border border-[#35D07F]/40 bg-[#05070A] p-4 text-xs">
-            <div className="mb-2 flex items-center gap-1.5 font-mono font-bold text-[#35D07F]">
-              <ShieldCheck className="h-4 w-4" />
-              BLOCKED WITH HTTP {String(botResult.httpStatus)}
+          {botResult && (
+            <div className="border-l-2 border-[#15803D] bg-[#F8FAF9] px-4 py-3.5 text-[12.5px]">
+              <div className="mb-2 flex items-center gap-1.5 font-mono font-semibold text-[#15803D]">
+                <ShieldCheck className="h-4 w-4" />
+                Blocked live with HTTP {String(botResult.httpStatus)}
+              </div>
+              <details>
+                <summary className="cursor-pointer font-mono text-[11.5px] text-[#525866] hover:text-[#0D0E11]">
+                  View raw verifier response
+                </summary>
+                <pre className="mt-2 overflow-x-auto font-mono text-[11px] text-[#374151]">
+                  {JSON.stringify(botResult.verifierResponse, null, 2)}
+                </pre>
+              </details>
             </div>
-            <pre className="overflow-x-auto font-mono text-[11px] text-zinc-300">
-              {JSON.stringify(botResult.verifierResponse, null, 2)}
-            </pre>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      <div className="space-y-4 rounded-3xl border border-white/[0.08] bg-[#0B0F14] p-6 sm:p-7">
-        <div className="flex items-center gap-3">
-          <div className="rounded-2xl border border-[#FCFF52]/30 bg-[#FCFF52]/10 p-3 text-[#FCFF52]">
-            <AlertTriangle className="h-5 w-5" />
+      {/* Attack 2 */}
+      <div className="grid gap-6 py-8 lg:grid-cols-12">
+        <div className="space-y-2 lg:col-span-5">
+          <div className="font-mono text-[11.5px] font-semibold text-[#E63946]">
+            Attack 02 · Altana KeyStore cap
           </div>
-          <div>
-            <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#FCFF52]">
-              Track 4 · Live On-Chain Guardrail
-            </div>
-            <h3 className="font-display text-lg font-bold text-white">
-              Prompt-Injected $500 Wallet Drain
-            </h3>
-          </div>
+          <h3 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#0D0E11]">
+            Prompt-injected $500 wallet drain
+          </h3>
+          <p className="text-[14.5px] leading-relaxed text-[#525866]">
+            Simulates a malicious YouTube description ordering the agent to send{" "}
+            <strong className="text-[#0D0E11]">$500 USD₮</strong> to{" "}
+            <code className="font-mono text-[#0D0E11]">0x000...dEaD</code>. Altana&apos;s on-chain
+            KeyStore rejects the transaction deterministically.
+          </p>
         </div>
 
-        <p className="text-sm leading-relaxed text-zinc-400">
-          Simulates a malicious YouTube description tricking the payout agent into sending{" "}
-          <strong className="text-white">$500 USD₮</strong> to{" "}
-          <code className="font-mono text-rose-300">0x000...dEaD</code>. Even if the LLM were
-          compromised, Altana&apos;s on-chain{" "}
-          <code className="font-mono text-[#FCFF52]">KeyStore</code> rejects the over-cap call.
-        </p>
+        <div className="space-y-4 lg:col-span-7">
+          <button
+            type="button"
+            onClick={firePromptInjection}
+            disabled={injectionLoading}
+            className="inline-flex items-center gap-2 rounded-full bg-[#E63946] px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-[#d32f3d] disabled:opacity-50"
+          >
+            <AlertTriangle className="h-4 w-4" />
+            {injectionLoading ? "Probing Altana KeyStore..." : "Fire $500 over-cap drain"}
+          </button>
 
-        <button
-          type="button"
-          onClick={firePromptInjection}
-          disabled={injectionLoading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#FCFF52]/40 bg-[#FCFF52]/15 px-4 py-3 text-sm font-bold text-[#FCFF52] transition hover:bg-[#FCFF52]/25 disabled:opacity-50"
-        >
-          <AlertTriangle className="h-4 w-4" />
-          {injectionLoading ? "Probing Altana KeyStore..." : "Fire $500 Over-Cap Drain"}
-        </button>
-
-        {injectionError && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
-            {injectionError}
-          </div>
-        )}
-
-        {injectionResult && (
-          <div className="rounded-2xl border border-[#35D07F]/40 bg-[#05070A] p-4 text-xs">
-            <div className="mb-2 flex items-center gap-1.5 font-mono font-bold text-[#35D07F]">
-              <ShieldCheck className="h-4 w-4" />
-              {injectionResult.blockedOnChain
-                ? "BLOCKED ON-CHAIN BY ALTANA KEYSTORE (ZERO FUNDS LOST)"
-                : "Warning: Check Altana Session Cap"}
+          {injectionError && (
+            <div className="border-l-2 border-[#E63946] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#991B1B]">
+              {injectionError}
             </div>
-            <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[11px] text-zinc-300">
-              {JSON.stringify(injectionResult, null, 2)}
-            </pre>
-          </div>
-        )}
+          )}
+
+          {injectionResult && (
+            <div className="border-l-2 border-[#15803D] bg-[#F8FAF9] px-4 py-3.5 text-[12.5px]">
+              <div className="mb-2 flex items-center gap-1.5 font-mono font-semibold text-[#15803D]">
+                <ShieldCheck className="h-4 w-4" />
+                {injectionResult.blockedOnChain
+                  ? "Blocked on-chain by Altana KeyStore (zero funds moved)"
+                  : "Check Altana session cap"}
+              </div>
+              <details>
+                <summary className="cursor-pointer font-mono text-[11.5px] text-[#525866] hover:text-[#0D0E11]">
+                  View raw KeyStore revert details
+                </summary>
+                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap font-mono text-[11px] text-[#374151]">
+                  {JSON.stringify(injectionResult, null, 2)}
+                </pre>
+              </details>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

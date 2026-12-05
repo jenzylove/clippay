@@ -51,7 +51,7 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
         }
       );
       setMessage(
-        `Campaign "${res.campaign.title}" is live!${
+        `Campaign "${res.campaign.title}" is live.${
           res.grantTxHash ? ` Altana KeyStore tx: ${res.grantTxHash}` : ""
         }`
       );
@@ -77,7 +77,7 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
       );
       setMessage(
         res.revoked
-          ? `1-Tx Altana KeyStore revocation confirmed!${res.txHash ? ` Tx: ${res.txHash}` : ""}`
+          ? `1-Tx Altana KeyStore revocation confirmed.${res.txHash ? ` Tx: ${res.txHash}` : ""}`
           : "Revocation did not confirm."
       );
       onChanged();
@@ -89,29 +89,27 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      <form
-        onSubmit={handleCreate}
-        className="space-y-4 rounded-3xl border border-white/[0.08] bg-[#0B0F14] p-6 sm:p-7 lg:col-span-6"
-      >
+    <div className="grid gap-12 lg:grid-cols-12">
+      <form onSubmit={handleCreate} className="space-y-5 lg:col-span-6">
         <div>
-          <h3 className="font-display text-xl font-bold text-white">Launch Clipping Campaign</h3>
-          <p className="mt-1 text-sm text-zinc-400">
-            Configure deterministic payout caps backed by your non-custodial Altana Smart Wallet on
-            Celo Mainnet.
+          <h2 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#0D0E11]">
+            Launch a clipping campaign
+          </h2>
+          <p className="mt-1 text-[14.5px] text-[#525866]">
+            Set payout caps backed by your non-custodial Altana Smart Wallet on Celo Mainnet.
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <InputField
-            label="Campaign Title"
+            label="Campaign title"
             placeholder="Podcast Episode #12 Clips"
             value={title}
             onChange={setTitle}
             required
           />
           <InputField
-            label="Brand / Creator Name"
+            label="Brand or creator"
             placeholder="Celo Builders"
             value={brandName}
             onChange={setBrandName}
@@ -120,23 +118,23 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
         </div>
 
         <InputField
-          label="Source YouTube Video / Channel URL"
+          label="Source YouTube video URL"
           placeholder="https://www.youtube.com/watch?v=..."
           value={sourceVideoUrl}
           onChange={setSourceVideoUrl}
           required
         />
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <InputField
-            label="Required Mention / Tag"
+            label="Required mention"
             placeholder="@celoorg"
             value={requiredTag}
             onChange={setRequiredTag}
             required
           />
           <InputField
-            label="Rate / 1,000 Views ($ USD₮)"
+            label="Rate per 1,000 views ($)"
             type="number"
             step="0.1"
             value={ratePer1kUsdt}
@@ -145,9 +143,9 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
           />
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3.5 sm:grid-cols-3">
           <InputField
-            label="Max $ / Clip"
+            label="Max $ / clip"
             type="number"
             step="0.1"
             value={maxPerClipUsdt}
@@ -155,7 +153,7 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
             required
           />
           <InputField
-            label="Total Budget ($)"
+            label="Total budget ($)"
             type="number"
             step="1"
             value={totalBudgetUsdt}
@@ -163,7 +161,7 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
             required
           />
           <InputField
-            label="Expiry (Days)"
+            label="Expiry (days)"
             type="number"
             value={expiryDays}
             onChange={setExpiryDays}
@@ -171,34 +169,34 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
           />
         </div>
 
-        <div className="space-y-2 rounded-2xl border border-white/[0.08] bg-[#05070A] p-3.5 text-xs text-zinc-300">
+        <div className="space-y-2 border-y border-[#ECEEF2] py-3.5 text-[13px] text-[#374151]">
           <label className="flex items-center gap-2.5">
             <input
               type="checkbox"
               checked={allowPreExistingVideo}
               onChange={(e) => setAllowPreExistingVideo(e.target.checked)}
-              className="accent-[#FCFF52]"
+              className="accent-[#0D0E11]"
             />
-            Allow existing YouTube Shorts (immediate channel verification)
+            Allow existing YouTube Shorts
           </label>
           <label className="flex items-center gap-2.5">
             <input
               type="checkbox"
               checked={mintNewAltanaSession}
               onChange={(e) => setMintNewAltanaSession(e.target.checked)}
-              className="accent-[#FCFF52]"
+              className="accent-[#0D0E11]"
             />
             Grant a fresh on-chain Altana KeyStore session key now
           </label>
         </div>
 
         {error && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
+          <div className="border-l-2 border-[#E63946] bg-[#FEF2F2] px-4 py-3 text-[13.5px] text-[#991B1B]">
             {error}
           </div>
         )}
         {message && (
-          <div className="rounded-xl border border-[#35D07F]/40 bg-[#35D07F]/10 p-3 text-sm text-[#35D07F]">
+          <div className="border-l-2 border-[#15803D] bg-[#F0FDF4] px-4 py-3 text-[13.5px] text-[#166534]">
             {message}
           </div>
         )}
@@ -206,94 +204,87 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FCFF52] px-4 py-3.5 text-sm font-bold text-[#05070A] transition hover:bg-[#eef141] disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0D0E11] px-6 py-3.5 text-[14.5px] font-semibold text-white transition hover:bg-[#E63946] disabled:opacity-50"
         >
           <PlusCircle className="h-4 w-4" />
-          {submitting ? "Creating Campaign..." : "Launch Campaign"}
+          {submitting ? "Creating campaign..." : "Create campaign"}
         </button>
       </form>
 
-      <div className="space-y-4 lg:col-span-6">
-        <div>
-          <h3 className="font-display text-xl font-bold text-white">
-            Active Vault Policies & Kill Switches
-          </h3>
-          <p className="mt-1 text-sm text-zinc-400">
-            Every campaign runs strictly under an on-chain Altana KeyStore policy with 1-tx
-            revocation.
-          </p>
-        </div>
-        {campaigns.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-white/12 bg-[#0B0F14]/50 p-6 text-sm text-zinc-400">
-            No campaigns created yet. Launch one on the left to bind an Altana Smart Wallet session
-            policy.
-          </div>
-        ) : (
-          campaigns.map((c) => {
-            const pct = Math.min(100, (c.spentUsdt / Math.max(0.01, c.totalBudgetUsdt)) * 100);
-            return (
-              <div
-                key={c.id}
-                className="space-y-4 rounded-3xl border border-white/[0.08] bg-[#0B0F14] p-5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-display font-bold text-white">{c.title}</h4>
-                      <span
-                        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                          c.sessionStatus === "active"
-                            ? "bg-[#35D07F]/15 text-[#35D07F]"
-                            : "bg-rose-500/15 text-rose-300"
-                        }`}
+      <div className="border-t border-[#ECEEF2] pt-8 lg:col-span-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+        <h2 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#0D0E11]">
+          Active vaults & kill switches
+        </h2>
+        <p className="mt-1 text-[14.5px] text-[#525866]">
+          Every campaign is capped by an on-chain Altana session key revocable in one transaction.
+        </p>
+
+        <div className="mt-6 divide-y divide-[#ECEEF2] border-y border-[#ECEEF2]">
+          {campaigns.length === 0 ? (
+            <p className="py-6 text-[14px] text-[#6B7280]">No campaigns created yet.</p>
+          ) : (
+            campaigns.map((c) => {
+              const pct = Math.min(100, (c.spentUsdt / Math.max(0.01, c.totalBudgetUsdt)) * 100);
+              return (
+                <div key={c.id} className="space-y-3 py-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-display text-[16px] font-bold text-[#0D0E11]">
+                          {c.title}
+                        </span>
+                        <span
+                          className={`font-mono text-[11px] font-semibold uppercase ${
+                            c.sessionStatus === "active" ? "text-[#15803D]" : "text-[#E63946]"
+                          }`}
+                        >
+                          {c.sessionStatus}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[13px] text-[#525866]">
+                        {c.brandName} · {c.requiredTag} · ${c.ratePer1kUsdt}/1k views · max $
+                        {c.maxPerClipUsdt}/clip
+                      </p>
+                    </div>
+                    {c.sessionStatus === "active" && (
+                      <button
+                        type="button"
+                        onClick={() => handleRevoke(c.id)}
+                        disabled={revokingId === c.id}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E63946]/40 px-3.5 py-1.5 font-mono text-[12px] font-semibold text-[#E63946] transition hover:bg-[#E63946] hover:text-white disabled:opacity-50"
                       >
-                        {c.sessionStatus}
+                        <ShieldOff className="h-3.5 w-3.5" />
+                        {revokingId === c.id ? "Revoking..." : "1-Tx revoke"}
+                      </button>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 flex justify-between text-[12.5px] text-[#525866]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Lock className="h-3.5 w-3.5 text-[#15803D]" />
+                        Altana daily spend cap
+                      </span>
+                      <span className="font-mono font-semibold text-[#0D0E11]">
+                        ${c.spentUsdt.toFixed(2)} / ${c.totalBudgetUsdt.toFixed(2)} USD₮
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-zinc-400">
-                      {c.brandName} · Tag:{" "}
-                      <code className="font-mono text-zinc-200">{c.requiredTag}</code> · $
-                      {c.ratePer1kUsdt}/1k views · Max ${c.maxPerClipUsdt}/clip
-                    </p>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ECEEF2]">
+                      <div
+                        className="h-full rounded-full bg-[#15803D] transition-all"
+                        style={{ width: `${Math.max(4, pct)}%` }}
+                      />
+                    </div>
                   </div>
-                  {c.sessionStatus === "active" && (
-                    <button
-                      type="button"
-                      onClick={() => handleRevoke(c.id)}
-                      disabled={revokingId === c.id}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
-                    >
-                      <ShieldOff className="h-3.5 w-3.5" />
-                      {revokingId === c.id ? "Revoking..." : "1-Tx Revoke"}
-                    </button>
-                  )}
-                </div>
 
-                <div>
-                  <div className="mb-1.5 flex justify-between text-xs text-zinc-400">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Lock className="h-3.5 w-3.5 text-[#FCFF52]" />
-                      Altana KeyStore Spend Cap
-                    </span>
-                    <span className="font-mono font-semibold text-zinc-200">
-                      ${c.spentUsdt.toFixed(2)} / ${c.totalBudgetUsdt.toFixed(2)} USD₮
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#05070A]">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#35D07F] to-[#FCFF52] transition-all"
-                      style={{ width: `${Math.max(4, pct)}%` }}
-                    />
+                  <div className="truncate font-mono text-[11.5px] text-[#7A8191]">
+                    Vault {c.altanaWalletAddress}
                   </div>
                 </div>
-
-                <div className="truncate rounded-xl border border-white/[0.06] bg-[#05070A] px-3 py-2 font-mono text-[11px] text-zinc-400">
-                  Vault: {c.altanaWalletAddress}
-                </div>
-              </div>
-            );
-          })
-        )}
+              );
+            })
+          )}
+        </div>
       </div>
     </div>
   );
@@ -317,10 +308,8 @@ function InputField({
   required?: boolean;
 }) {
   return (
-    <div className="space-y-1">
-      <label className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-        {label}
-      </label>
+    <div className="space-y-1.5">
+      <label className="text-[13px] font-semibold text-[#0D0E11]">{label}</label>
       <input
         type={type}
         step={step}
@@ -328,7 +317,7 @@ function InputField({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-white/10 bg-[#05070A] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 outline-none transition focus:border-[#FCFF52]/60"
+        className="w-full rounded-xl border border-[#D8DCE4] bg-white px-3.5 py-2.5 text-[14px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none transition focus:border-[#0D0E11]"
       />
     </div>
   );
