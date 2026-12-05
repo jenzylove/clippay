@@ -36,10 +36,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-white text-[#0D0E11]">
       <TopNav />
       <main>
-        <HeroPlayhead
-          corridors={corridors}
-          clipperAgentId={health?.erc8004.clipperAgentId ?? null}
-        />
+        <HeroPlayhead corridors={corridors} />
         <PayoutCalculatorSection corridors={corridors} />
         <LandingSections campaigns={campaigns} />
       </main>

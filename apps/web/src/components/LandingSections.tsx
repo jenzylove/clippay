@@ -34,19 +34,19 @@ interface PreviewResp {
 const FAQS = [
   {
     q: "How do I start earning as a clipper?",
-    a: "Open the Bounties board, pick any live creator video you want to clip, post your 30-second YouTube Short with your short creator tag in the description, and drop the link to get paid automatically.",
+    a: "Open the bounty, enter your Celo wallet to get your code, post a YouTube Short with your code and the campaign tag in the description, then paste the link. Once a Short has earned $1 the agent pays you.",
   },
   {
     q: "How do brands or YouTubers request clips?",
-    a: "Click Post a bounty, paste your main YouTube video or podcast link, set what you pay per 1,000 views plus a hard total budget cap, and publish. Clippers immediately see your bounty and start clipping.",
+    a: "A brand sets what it pays per 1,000 views, the most one Short can earn and a total budget, then funds its own Celo vault. The payout agent can only spend inside those limits, and the brand can switch it off in one transaction.",
   },
   {
     q: "Which wallets can receive local payouts?",
-    a: "Any Celo wallet works — MiniPay, Valora, MetaMask, or Coinbase Wallet. Choose Nigerian Naira (cNGN), Indonesian Rupiah (IDRX), Brazilian Real (wBRL), Argentine Peso (wARS), or Colombian Peso (wCOP).",
+    a: "Any Celo wallet works, including MiniPay, Valora and MetaMask. You pick Nigerian Naira (cNGN), Indonesian Rupiah (IDRX), Brazilian Real (wBRL), Argentine Peso (wARS) or Colombian Peso (wCOP). How much each currency can take depends on live Textile FX depth.",
   },
   {
     q: "How do you stop bots and fake views from draining a campaign?",
-    a: "Every clipper proves they are one unique human (no burner farms), ClipPay checks live YouTube engagement and ownership tags, and every brand budget is locked by an on-chain daily spend cap that can be paused in one click.",
+    a: "The code in the description is made from the payout wallet, so nobody can claim a Short they do not own. Each Short is paid to one wallet only, and only for new views. Views with almost no likes or comments are refused. Above all, the agent's key has an on chain daily cap, so the most it could ever lose is that cap.",
   },
 ];
 
@@ -111,28 +111,28 @@ export function LandingSections({ campaigns }: Props) {
                 For Clippers
               </div>
               <h3 className="font-display text-[26px] font-bold tracking-[-0.03em] text-[#0D0E11]">
-                Earn real money from your edits — today, not next month.
+                Get paid for your edits as your views grow.
               </h3>
               <ul className="space-y-3.5 text-[15px] text-[#525866]">
                 <li className="flex items-start gap-3">
                   <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
                   <span>
-                    <strong className="text-[#0D0E11]">Pick open bounties</strong> from real
-                    podcasts and YouTubers with transparent pay per 1,000 views.
+                    <strong className="text-[#0D0E11]">Pick an open bounty</strong> with clear pay
+                    per 1,000 views and a clear cap per Short.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
                   <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
                   <span>
                     <strong className="text-[#0D0E11]">Get paid in your local currency</strong>{" "}
-                    (Naira, Rupiah, Reais, Pesos) in 6 seconds — zero 9% wire fees.
+                    (Naira, Rupiah, Reais, Pesos), swapped on chain at the live Textile FX rate.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
                   <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
                   <span>
-                    <strong className="text-[#0D0E11]">Zero invoice chasing</strong> — as your Short
-                    grows, claim new views anytime without waiting for approval.
+                    <strong className="text-[#0D0E11]">No invoices</strong>. As your Short grows,
+                    claim the new views again and get paid for those.
                   </span>
                 </li>
               </ul>
@@ -153,28 +153,28 @@ export function LandingSections({ campaigns }: Props) {
                 For YouTubers &amp; Brands
               </div>
               <h3 className="font-display text-[26px] font-bold tracking-[-0.03em] text-[#0D0E11]">
-                Turn one long video into 100 viral Shorts with strict budget caps.
+                Turn one long video into many Shorts, with a budget that cannot run away.
               </h3>
               <ul className="space-y-3.5 text-[15px] text-[#525866]">
                 <li className="flex items-start gap-3">
                   <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
                   <span>
-                    <strong className="text-[#0D0E11]">Only pay for real human views</strong> —
-                    burner farms, stolen links, and botted engagement are blocked automatically.
+                    <strong className="text-[#0D0E11]">Pay for new views only</strong>. Stolen links
+                    fail the wallet code check and views with no engagement are refused.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
                   <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
                   <span>
-                    <strong className="text-[#0D0E11]">Hard daily &amp; per-clip spend caps</strong>{" "}
-                    enforced automatically — your budget can never be overspent.
+                    <strong className="text-[#0D0E11]">A daily cap on chain</strong>. The agent&apos;s
+                    Altana key cannot spend past it, whatever it is told.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
                   <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
                   <span>
-                    <strong className="text-[#0D0E11]">One-click pause anytime</strong> — keep full
-                    control of your funds with zero custody risk.
+                    <strong className="text-[#0D0E11]">Switch it off in one transaction</strong>. The
+                    money stays in your own vault until a Short earns it.
                   </span>
                 </li>
               </ul>
@@ -222,7 +222,7 @@ export function LandingSections({ campaigns }: Props) {
             <AnimatedStep
               index="01"
               title="Pick an open bounty and post your Short"
-              summary="Browse live creator bounties, cut your favorite 30-second moment, and upload it to YouTube Shorts."
+              summary="Open the bounty, get your code from your wallet, and post your Short with the code in the description."
               open={openStep === 0}
               onToggle={() => setOpenStep(openStep === 0 ? -1 : 0)}
             >
@@ -255,8 +255,7 @@ export function LandingSections({ campaigns }: Props) {
                   </div>
                 ) : (
                   <p className="text-[14.5px] text-[#525866]">
-                    Open the Bounties board to view active creator requests or post your own
-                    clipping campaign in 30 seconds.
+                    There is no open bounty right now. Check back soon.
                   </p>
                 )}
               </div>
@@ -265,8 +264,8 @@ export function LandingSections({ campaigns }: Props) {
             {/* Step 2 */}
             <AnimatedStep
               index="02"
-              title="Drop your link — verified automatically in seconds"
-              summary="ClipPay checks real YouTube views, confirms you own the Short, and filters out bots."
+              title="Paste your link and the agent checks it live"
+              summary="ClipPay reads the live views on YouTube, checks your code matches your wallet, and pays new views only."
               open={openStep === 1}
               onToggle={() => setOpenStep(openStep === 1 ? -1 : 1)}
             >
@@ -341,15 +340,15 @@ export function LandingSections({ campaigns }: Props) {
             <AnimatedStep
               index="03"
               title="Get paid straight to your wallet in local cash"
-              summary="No 30-day holds, no bank wires. Your payout converts and lands in 6 seconds."
+              summary="No bank wires. Your dollars are swapped into your currency and sent to your wallet in one transaction."
               open={openStep === 2}
               onToggle={() => setOpenStep(openStep === 2 ? -1 : 2)}
             >
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <p className="max-w-2xl text-[14.5px] leading-relaxed text-[#525866]">
                   Every payout converts automatically at live market rates into Nigerian Naira,
-                  Indonesian Rupiah, Brazilian Reais, Argentine Pesos, or Colombian Pesos — with
-                  every live mainnet transaction publicly verifiable.
+                  Indonesian Rupiah, Brazilian Reais, Argentine Pesos or Colombian Pesos, and every
+                  payout is a public Celo mainnet transaction.
                 </p>
                 <Link
                   href="/proof"
@@ -412,11 +411,10 @@ export function LandingSections({ campaigns }: Props) {
           />
           <div className="relative z-10 mx-auto max-w-2xl">
             <h2 className="font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.04em] sm:text-[48px]">
-              Ready to turn short clips into instant local cash?
+              Ready to get paid for your Shorts?
             </h2>
             <p className="mx-auto mt-4 max-w-lg text-[16px] leading-relaxed text-white/70">
-              Start clipping an open creator bounty today — or post your own video and let verified
-              clippers grow your reach around the clock.
+              Make a Short for the open bounty today and get paid in your own currency.
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
               <Link

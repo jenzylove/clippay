@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Lock, PlusCircle, ShieldOff } from "lucide-react";
 import { apiFetch, type Campaign } from "@/lib/api";
+import { BrandKeyField } from "./BrandKeyField";
 
 interface Props {
   campaigns: Campaign[];
@@ -89,6 +90,8 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
   }
 
   return (
+    <div>
+    <BrandKeyField />
     <div className="grid gap-12 lg:grid-cols-12">
       <form onSubmit={handleCreate} className="space-y-5 lg:col-span-6">
         <div>
@@ -286,6 +289,7 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

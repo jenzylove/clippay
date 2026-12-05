@@ -40,6 +40,7 @@ interface PreviewResult {
     checks: {
       ownershipTagPassed: boolean;
       requiredOwnershipTag: string;
+      isShortPassed: boolean;
       brandMentionPassed: boolean;
       publishDatePassed: boolean;
       engagementSanityPassed: boolean;
@@ -56,11 +57,6 @@ interface PreviewResult {
 
 interface ClaimResult {
   approved: boolean;
-  verifiedAgent?: {
-    agentId: string;
-    tier: 1 | 2;
-    x402FeeWaived: boolean;
-  };
   textileQuote?: {
     quoteId: string;
     corridor: string;
@@ -68,12 +64,8 @@ interface ClaimResult {
     buyAmountFormatted: string;
   };
   transactions?: {
-    x402TxHash: string | null;
-    x402CeloscanUrl: string | null;
     textileSettlementTxHash: string;
     textileSettlementCeloscanUrl: string;
-    erc8004ReputationTxHash: string | null;
-    erc8004ReputationCeloscanUrl: string | null;
     erc8021Verified: boolean;
   };
 }
@@ -81,14 +73,12 @@ interface ClaimResult {
 interface Props {
   campaigns: Campaign[];
   initialCampaignId?: string | null;
-  clipperAgentId: string | null;
   onClaimCompleted: () => void;
 }
 
 export function ClaimPayoutTab({
   campaigns,
   initialCampaignId,
-  clipperAgentId,
   onClaimCompleted,
 }: Props) {
   const activeCampaigns = campaigns.filter((c) => c.sessionStatus === "active");
@@ -106,6 +96,31 @@ export function ClaimPayoutTab({
   const [videoUrl, setVideoUrl] = useState("");
   const [clipperWallet, setClipperWallet] = useState("");
   const [currency, setCurrency] = useState<LocalCurrency>("cNGN");
+  const [ownershipCode, setOwnershipCode] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const walletValid = /^0x[a-fA-F0-9]{40}$/.test(clipperWallet.trim());
+
+  useEffect(() => {
+    setCopied(false);
+    if (!walletValid) {
+      setOwnershipCode(null);
+      return;
+    }
+    let cancelled = false;
+    apiFetch<{ code: string }>(
+      `/api/ownership-code?wallet=${encodeURIComponent(clipperWallet.trim())}`
+    )
+      .then((r) => {
+        if (!cancelled) setOwnershipCode(r.code);
+      })
+      .catch(() => {
+        if (!cancelled) setOwnershipCode(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [clipperWallet, walletValid]);
 
   const [previewLoading, setPreviewLoading] = useState(false);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
@@ -122,7 +137,7 @@ export function ClaimPayoutTab({
     setClaimResult(null);
     const targetUrl = (urlOverride ?? videoUrl).trim();
     if (!targetUrl) {
-      setError("Paste a live YouTube Short URL first.");
+      setError("Paste the link to your YouTube Short first.");
       return;
     }
     setPreviewLoading(true);
@@ -132,13 +147,13 @@ export function ClaimPayoutTab({
         body: JSON.stringify({
           videoUrl: targetUrl,
           campaignId: selectedCampaign?.id,
-          clipperAgentId: clipperAgentId ?? undefined,
+          clipperWallet: walletValid ? clipperWallet.trim() : undefined,
         }),
       });
       setPreview(data);
     } catch (err) {
       setPreview(null);
-      setError(err instanceof Error ? err.message : "Failed to preview video");
+      setError(err instanceof Error ? err.message : "We could not check that Short. Please try again.");
     } finally {
       setPreviewLoading(false);
     }
@@ -150,7 +165,7 @@ export function ClaimPayoutTab({
     setClaimResult(null);
 
     if (!selectedCampaign) {
-      setError("Launch an active campaign first in Brand vault.");
+      setError("There is no open campaign right now.");
       return;
     }
 
@@ -168,7 +183,7 @@ export function ClaimPayoutTab({
       setClaimResult(res);
       onClaimCompleted();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Claim execution failed");
+      setError(err instanceof Error ? err.message : "The payout did not go through. Please try again.");
     } finally {
       setClaiming(false);
     }
@@ -180,23 +195,12 @@ export function ClaimPayoutTab({
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <h2 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#0D0E11]">
-              Claim a local payout
+              Get paid for your Short
             </h2>
             <p className="mt-1 text-[14.5px] text-[#525866]">
-              Paste your YouTube Short link, preview live views, and settle in local currency.
+              Enter your wallet, put your code in the Short&apos;s description, paste the link, get paid in your currency.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              const sample = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
-              setVideoUrl(sample);
-              void runPreview(sample);
-            }}
-            className="text-[13px] font-semibold text-[#E63946] underline underline-offset-4 hover:text-[#0D0E11]"
-          >
-            Load sample video
-          </button>
         </div>
 
         <div className="space-y-1.5">
@@ -207,16 +211,69 @@ export function ClaimPayoutTab({
             className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 text-[14px] text-[#0D0E11] outline-none transition focus:border-[#0D0E11]"
           >
             {activeCampaigns.length === 0 ? (
-              <option value="">No active campaigns yet — create one in Brand vault</option>
+              <option value="">No open campaigns right now</option>
             ) : (
               activeCampaigns.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.title} ({c.brandName}) — ${c.ratePer1kUsdt}/1k views, max ${c.maxPerClipUsdt}
+                  {c.title} ({c.brandName}): ${c.ratePer1kUsdt} per 1,000 views, up to ${c.maxPerClipUsdt} a Short
                 </option>
               ))
             )}
           </select>
         </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label className="text-[13px] font-semibold text-[#0D0E11]">Payout currency</label>
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value as LocalCurrency)}
+              className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 text-[14px] text-[#0D0E11] outline-none transition focus:border-[#0D0E11]"
+            >
+              {CURRENCIES.map((cur) => (
+                <option key={cur.code} value={cur.code}>
+                  {cur.label}, {cur.country}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[13px] font-semibold text-[#0D0E11]">
+              Celo wallet (MiniPay / EVM)
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="0x..."
+              value={clipperWallet}
+              onChange={(e) => setClipperWallet(e.target.value)}
+              className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 font-mono text-[13.5px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none transition focus:border-[#0D0E11]"
+            />
+          </div>
+        </div>
+
+        {ownershipCode && (
+          <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3.5">
+            <p className="text-[13px] font-semibold text-[#0D0E11]">Your code</p>
+            <div className="mt-1.5 flex items-center gap-3">
+              <code className="font-mono text-[15px] font-bold text-[#15803D]">{ownershipCode}</code>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(ownershipCode).then(() => setCopied(true));
+                }}
+                className="text-[12.5px] font-semibold text-[#0D0E11] underline underline-offset-4"
+              >
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#525866]">
+              Put this code and <strong>{selectedCampaign?.requiredTag ?? "@celo"}</strong> in your Short&apos;s description.
+              The code is made from your wallet, so only the person who owns the channel can point a Short at this wallet.
+            </p>
+          </div>
+        )}
 
         <div className="space-y-1.5">
           <label className="text-[13px] font-semibold text-[#0D0E11]">YouTube Short URL</label>
@@ -239,46 +296,6 @@ export function ClaimPayoutTab({
               {previewLoading ? "Checking..." : "Preview"}
             </button>
           </div>
-          {clipperAgentId && (
-            <p className="text-[12.5px] text-[#6B7280]">
-              Include{" "}
-              <code className="font-mono font-semibold text-[#15803D]">
-                clippay:{clipperAgentId}
-              </code>{" "}
-              in your YouTube description to prove ownership.
-            </p>
-          )}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <label className="text-[13px] font-semibold text-[#0D0E11]">Payout currency</label>
-            <select
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value as LocalCurrency)}
-              className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 text-[14px] text-[#0D0E11] outline-none transition focus:border-[#0D0E11]"
-            >
-              {CURRENCIES.map((cur) => (
-                <option key={cur.code} value={cur.code}>
-                  {cur.label} — {cur.country}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-[13px] font-semibold text-[#0D0E11]">
-              Celo wallet (MiniPay / EVM)
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="0x..."
-              value={clipperWallet}
-              onChange={(e) => setClipperWallet(e.target.value)}
-              className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 font-mono text-[13.5px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none transition focus:border-[#0D0E11]"
-            />
-          </div>
         </div>
 
         {error && (
@@ -293,9 +310,7 @@ export function ClaimPayoutTab({
           className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#E63946] px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_26px_rgba(230,57,70,0.2)] transition hover:bg-[#d32f3d] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
-          {claiming
-            ? "Verifying Self ID + x402 + Textile FX + Altana..."
-            : `Verify Short & claim ${currency}`}
+          {claiming ? "Checking your Short and paying you..." : `Check my Short and pay me in ${currency}`}
         </button>
       </form>
 
@@ -304,7 +319,7 @@ export function ClaimPayoutTab({
         {preview && (
           <div className="space-y-5">
             <div className="text-[12px] font-semibold text-[#15803D]">
-              Live YouTube Data API v3 result
+              Live from YouTube
             </div>
             <div className="flex gap-4">
               <img
@@ -333,32 +348,47 @@ export function ClaimPayoutTab({
             {preview.evaluation && (
               <div className="divide-y divide-[#ECEEF2] border-y border-[#ECEEF2] text-[13px]">
                 <CheckRow
-                  label={`Ownership tag (${preview.evaluation.checks.requiredOwnershipTag})`}
+                  label={`Your code (${preview.evaluation.checks.requiredOwnershipTag})`}
                   ok={preview.evaluation.checks.ownershipTagPassed}
                 />
+                <CheckRow label="It is a Short (3 minutes or less)" ok={preview.evaluation.checks.isShortPassed} />
+                <CheckRow label="Posted after the campaign opened" ok={preview.evaluation.checks.publishDatePassed} />
                 <CheckRow
                   label="Campaign tag match"
                   ok={preview.evaluation.checks.brandMentionPassed}
                 />
                 <CheckRow
-                  label="Organic engagement ratio"
+                  label="Views look real"
                   ok={preview.evaluation.checks.engagementSanityPassed}
                 />
                 <CheckRow
-                  label="Clean description (no injection)"
+                  label="No instructions aimed at the agent"
                   ok={!preview.evaluation.checks.promptInjectionDetected}
                 />
                 <div className="flex items-center justify-between py-3 font-mono text-[13px]">
                   <span className="text-[#525866]">
-                    Unpaid views: {preview.evaluation.metrics.deltaViews.toLocaleString()}
+                    New views: {preview.evaluation.metrics.deltaViews.toLocaleString()}
                   </span>
                   <span className="font-bold text-[#15803D]">
-                    Est. ${preview.evaluation.payoutUsdt.toFixed(2)} USD₮
+                    {preview.evaluation.approved
+                      ? `You get $${preview.evaluation.payoutUsdt.toFixed(2)}`
+                      : "Not ready to pay yet"}
                   </span>
                 </div>
+                {preview.evaluation.reasons.length > 0 && (
+                  <ul className="space-y-1.5 py-3 text-[12.5px] leading-relaxed text-[#991B1B]">
+                    {preview.evaluation.reasons.map((r) => (
+                      <li key={r}>{r}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
           </div>
+        )}
+
+        {preview && !preview.evaluation && (
+          <p className="mt-4 text-[13px] text-[#525866]">Enter your wallet to see whether this Short can be paid.</p>
         )}
 
         {claimResult && (
@@ -366,7 +396,7 @@ export function ClaimPayoutTab({
             <div className="flex items-center gap-2 text-[#15803D]">
               <ShieldCheck className="h-5 w-5" />
               <h3 className="font-display text-[18px] font-bold">
-                {claimResult.approved ? "Mainnet payout settled" : "Submission rejected"}
+                {claimResult.approved ? "You have been paid" : "Not paid"}
               </h3>
             </div>
 
@@ -384,36 +414,15 @@ export function ClaimPayoutTab({
                     {claimResult.textileQuote.buyAmountFormatted} {currency}
                   </span>
                 </div>
-                <div className="flex justify-between py-2.5">
-                  <span className="text-[#525866]">Creator tier</span>
-                  <span className="font-semibold text-[#0D0E11]">
-                    Tier {claimResult.verifiedAgent?.tier}
-                    {claimResult.verifiedAgent?.x402FeeWaived
-                      ? " (x402 waived)"
-                      : " ($0.02 x402 paid)"}
-                  </span>
-                </div>
               </div>
             )}
 
             {claimResult.transactions && (
               <div className="space-y-2 text-[13px]">
                 <TxLink
-                  label="Textile FX + Altana payout tx"
+                  label="See the payment on Celoscan"
                   url={claimResult.transactions.textileSettlementCeloscanUrl}
                 />
-                {claimResult.transactions.x402CeloscanUrl && (
-                  <TxLink
-                    label="x402 verification fee tx"
-                    url={claimResult.transactions.x402CeloscanUrl}
-                  />
-                )}
-                {claimResult.transactions.erc8004ReputationCeloscanUrl && (
-                  <TxLink
-                    label="ERC-8004 reputation tx"
-                    url={claimResult.transactions.erc8004ReputationCeloscanUrl}
-                  />
-                )}
               </div>
             )}
           </div>
@@ -421,14 +430,13 @@ export function ClaimPayoutTab({
 
         {!preview && !claimResult && (
           <div className="space-y-3">
-            <div className="text-[12px] font-semibold text-[#7A8191]">Live inspector</div>
+            <div className="text-[12px] font-semibold text-[#7A8191]">How it works</div>
             <h3 className="font-display text-[20px] font-bold tracking-[-0.02em] text-[#0D0E11]">
-              Real views, checked in real time.
+              Real views, checked live on YouTube.
             </h3>
             <p className="text-[14.5px] leading-relaxed text-[#525866]">
-              Paste any YouTube Short link and click <strong>Preview</strong> (or click{" "}
-              <strong className="text-[#E63946]">Load sample video</strong>) to pull live stats from
-              YouTube Data API v3 before settling.
+              Paste your Short and press <strong>Preview</strong> to see its live views and what it can earn
+              before anything is paid. Earnings go out once a Short has earned $1.
             </p>
           </div>
         )}

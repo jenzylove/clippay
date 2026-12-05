@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { BrandKeyField } from "./BrandKeyField";
 
 interface Props {
   onProofAdded: () => void;
@@ -36,8 +37,7 @@ export function GuardrailLabTab({ onProofAdded }: Props) {
       const res = await apiFetch<Record<string, unknown>>("/api/attack/prompt-injection", {
         method: "POST",
         body: JSON.stringify({
-          attemptedUsdtAmount: 500,
-          attackerAddress: "0x000000000000000000000000000000000000dEaD",
+          attemptedUsdtAmount: 1000,
         }),
       });
       setInjectionResult(res);
@@ -50,6 +50,8 @@ export function GuardrailLabTab({ onProofAdded }: Props) {
   }
 
   return (
+    <div>
+    <BrandKeyField />
     <div className="divide-y divide-[#ECEEF2] border-y border-[#ECEEF2]">
       {/* Attack 1 */}
       <div className="grid gap-6 py-8 lg:grid-cols-12">
@@ -104,11 +106,11 @@ export function GuardrailLabTab({ onProofAdded }: Props) {
             Attack 02 · Altana KeyStore cap
           </div>
           <h3 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#0D0E11]">
-            Prompt-injected $500 wallet drain
+            Prompt injected $1,000 wallet drain
           </h3>
           <p className="text-[14.5px] leading-relaxed text-[#525866]">
             Simulates a malicious YouTube description ordering the agent to send{" "}
-            <strong className="text-[#0D0E11]">$500 USD₮</strong> to{" "}
+            <strong className="text-[#0D0E11]">$1,000 USD₮</strong> to{" "}
             <code className="font-mono text-[#0D0E11]">0x000...dEaD</code>. Altana&apos;s on-chain
             KeyStore rejects the transaction deterministically.
           </p>
@@ -122,7 +124,7 @@ export function GuardrailLabTab({ onProofAdded }: Props) {
             className="inline-flex items-center gap-2 rounded-full bg-[#E63946] px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-[#d32f3d] disabled:opacity-50"
           >
             <AlertTriangle className="h-4 w-4" />
-            {injectionLoading ? "Probing Altana KeyStore..." : "Fire $500 over-cap drain"}
+            {injectionLoading ? "Probing Altana KeyStore..." : "Try a $1,000 drain past the cap"}
           </button>
 
           {injectionError && (
@@ -151,6 +153,7 @@ export function GuardrailLabTab({ onProofAdded }: Props) {
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

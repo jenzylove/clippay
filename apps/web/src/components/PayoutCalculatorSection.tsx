@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Clock, Zap } from "lucide-react";
+import { ArrowRight, Zap } from "lucide-react";
 import type { CorridorRate } from "@/lib/api";
 
 interface Props {
@@ -29,7 +29,6 @@ export function PayoutCalculatorSection({ corridors }: Props) {
 
   const earnedUsd = (views / 1000) * ratePer1k;
   const earnedLocal = earnedUsd * fxRate;
-  const agencyAfterFees = earnedLocal * 0.91;
 
   return (
     <section id="calculator" className="border-b border-[#ECEEF2] bg-[#FAFBFD]">
@@ -45,11 +44,11 @@ export function PayoutCalculatorSection({ corridors }: Props) {
           <div className="space-y-7 lg:col-span-6">
             <div>
               <h2 className="font-display text-[32px] font-bold leading-[1.1] tracking-[-0.035em] text-[#0D0E11] sm:text-[40px]">
-                See what one viral Short pays in your currency.
+                See what views are worth in your currency.
               </h2>
               <p className="mt-3 text-[16px] text-[#525866]">
-                Slide the view count and pick your country. Rates update live from real Celo FX
-                liquidity — zero wire fees, zero 30-day waits.
+                Slide the view count and pick your country. The rate is the live Textile FX quote on
+                Celo. Every bounty also caps what one Short can earn, so check the bounty before you clip.
               </p>
             </div>
 
@@ -118,12 +117,12 @@ export function PayoutCalculatorSection({ corridors }: Props) {
             </div>
           </div>
 
-          {/* Right Live Output Comparison — clean hairline display, zero nested cards */}
+          {/* Right live output */}
           <div className="border-t border-[#E6E8EE] pt-10 lg:col-span-6 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#15803D]">
                 <Zap className="h-4 w-4" />
-                With ClipPay ({market.country})
+                At this rate ({market.country})
               </div>
               <motion.div
                 key={`${market.code}-${views}-${ratePer1k}`}
@@ -136,33 +135,9 @@ export function PayoutCalculatorSection({ corridors }: Props) {
                 {earnedLocal.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </motion.div>
               <div className="text-[14.5px] text-[#525866]">
-                Arrives in <strong>6 seconds</strong> straight to your wallet (${earnedUsd.toFixed(2)}{" "}
-                bounty converted at live rate).
+                ${earnedUsd.toFixed(2)} of bounty money, swapped at today&apos;s live rate and sent to your wallet in one
+                transaction.
               </div>
-            </div>
-
-            <div className="mt-8 border-t border-[#ECEEF2] pt-6">
-              <div className="flex items-center justify-between text-[14px] text-[#7A8191]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-4 w-4" />
-                  Traditional agency / USD wire
-                </span>
-                <span className="font-mono line-through">
-                  {market.symbol}
-                  {agencyAfterFees.toLocaleString(undefined, { maximumFractionDigits: 0 })} after 30
-                  days
-                </span>
-              </div>
-              <p className="mt-2 text-[13px] text-[#7A8191]">
-                You keep{" "}
-                <strong className="text-[#15803D]">
-                  +{market.symbol}
-                  {(earnedLocal - agencyAfterFees).toLocaleString(undefined, {
-                    maximumFractionDigits: 0,
-                  })}
-                </strong>{" "}
-                more and skip the 30-day wait.
-              </p>
             </div>
 
             <div className="mt-8">
@@ -170,7 +145,7 @@ export function PayoutCalculatorSection({ corridors }: Props) {
                 href="/studio"
                 className="inline-flex items-center gap-2 rounded-full bg-[#0D0E11] px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-[#E63946]"
               >
-                Pick a bounty and start earning
+                See the open bounty
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>

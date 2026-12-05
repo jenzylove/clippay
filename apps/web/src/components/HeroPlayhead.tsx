@@ -8,7 +8,6 @@ import type { CorridorRate } from "@/lib/api";
 
 interface Props {
   corridors: CorridorRate[];
-  clipperAgentId: string | null;
 }
 
 const DEMO_CLIPS = [
@@ -18,10 +17,10 @@ const DEMO_CLIPS = [
     currency: "cNGN" as const,
     symbol: "₦",
     fallbackRate: 1456.42,
-    usdtEarned: 10,
-    creatorHandle: "@tunde.edits",
-    title: "Founder Podcast Ep. 42 — Why local payouts win",
-    viewsLabel: "10,000 verified views",
+    usdtEarned: 3,
+    creatorHandle: "Example clip",
+    title: "Why paying people in their own currency matters",
+    viewsLabel: "Example: 1,000 views",
     timecode: "00:18:12",
     gradient:
       "radial-gradient(circle at 65% 28%, rgba(230,57,70,0.42), transparent 52%), radial-gradient(circle at 22% 78%, rgba(22,163,74,0.34), transparent 56%), linear-gradient(160deg, #1a1d26 0%, #0b0d12 100%)",
@@ -32,10 +31,10 @@ const DEMO_CLIPS = [
     currency: "IDRX" as const,
     symbol: "Rp ",
     fallbackRate: 18572.61,
-    usdtEarned: 10,
-    creatorHandle: "@rizky.clips",
-    title: "AI Builders Keynote — Best 30 seconds",
-    viewsLabel: "10,000 verified views",
+    usdtEarned: 3,
+    creatorHandle: "Example clip",
+    title: "The best 30 seconds of a builder keynote",
+    viewsLabel: "Example: 1,000 views",
     timecode: "00:24:06",
     gradient:
       "radial-gradient(circle at 30% 30%, rgba(14,165,233,0.38), transparent 52%), radial-gradient(circle at 75% 75%, rgba(22,163,74,0.34), transparent 56%), linear-gradient(160deg, #151b24 0%, #0b0d12 100%)",
@@ -46,10 +45,10 @@ const DEMO_CLIPS = [
     currency: "wBRL" as const,
     symbol: "R$ ",
     fallbackRate: 5.31,
-    usdtEarned: 10,
-    creatorHandle: "@lucas.shorts",
-    title: "Creator Economy Breakdown — Clip #09",
-    viewsLabel: "10,000 verified views",
+    usdtEarned: 3,
+    creatorHandle: "Example clip",
+    title: "How creators get paid, in one minute",
+    viewsLabel: "Example: 1,000 views",
     timecode: "00:11:29",
     gradient:
       "radial-gradient(circle at 60% 25%, rgba(245,158,11,0.38), transparent 52%), radial-gradient(circle at 28% 80%, rgba(22,163,74,0.36), transparent 56%), linear-gradient(160deg, #1b1a16 0%, #0b0d12 100%)",
@@ -58,7 +57,7 @@ const DEMO_CLIPS = [
 
 const WAVEFORM = [34, 68, 52, 92, 60, 82, 44, 76, 88, 54, 70, 42, 64, 38];
 
-export function HeroPlayhead({ corridors, clipperAgentId }: Props) {
+export function HeroPlayhead({ corridors }: Props) {
   const [activeIdx, setActiveIdx] = useState(0);
 
   useEffect(() => {
@@ -86,7 +85,7 @@ export function HeroPlayhead({ corridors, clipperAgentId }: Props) {
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-[#E6E8EE] bg-[#F8F9FB] px-3.5 py-1.5 text-[12.5px] font-medium text-[#374151]">
               <Sparkles className="h-3.5 w-3.5 text-[#E63946]" />
-              <span>Instant payouts for YouTube Shorts clippers</span>
+              <span>Payouts for YouTube Shorts clippers, on Celo</span>
             </div>
 
             <h1 className="font-display mt-6 text-[46px] font-extrabold leading-[1.03] tracking-[-0.045em] text-[#0D0E11] sm:text-[60px] lg:text-[64px]">
@@ -106,8 +105,8 @@ export function HeroPlayhead({ corridors, clipperAgentId }: Props) {
             </h1>
 
             <p className="mt-6 max-w-[450px] text-[17px] leading-[1.62] text-[#525866]">
-              Creators post bounties for their podcasts and videos. Cut a 30-second YouTube Short,
-              drop your link, and get paid straight to your local currency in seconds.
+              Brands post bounties for their videos. Make a YouTube Short, paste the link, and get paid
+              in your own currency, straight to your wallet. Real views only, checked live on YouTube.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-4">
@@ -115,7 +114,7 @@ export function HeroPlayhead({ corridors, clipperAgentId }: Props) {
                 href="/studio"
                 className="group inline-flex items-center gap-2 rounded-full bg-[#E63946] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_30px_rgba(230,57,70,0.24)] transition hover:-translate-y-0.5 hover:bg-[#d32f3d]"
               >
-                Browse live bounties
+                See the open bounty
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
@@ -128,7 +127,7 @@ export function HeroPlayhead({ corridors, clipperAgentId }: Props) {
 
             {/* Interactive City Switcher Pills */}
             <div className="mt-10 flex flex-wrap items-center gap-2 text-[12.5px] text-[#6B7280]">
-              <span className="mr-1">Paying live in:</span>
+              <span className="mr-1">Pays out in:</span>
               {DEMO_CLIPS.map((c, idx) => (
                 <button
                   key={c.id}
@@ -168,13 +167,13 @@ export function HeroPlayhead({ corridors, clipperAgentId }: Props) {
               >
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#15803D]">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Real human verified
+                  Checked on YouTube
                 </div>
                 <div className="font-display mt-1 text-[17px] font-bold tracking-[-0.025em] text-[#0D0E11]">
                   {clip.creatorHandle}
                 </div>
                 <div className="mt-0.5 text-[11.5px] text-[#6B7280]">
-                  Creator ID #{clipperAgentId || "266"} · Zero bots
+                  Your code in the description, matched to your wallet
                 </div>
               </motion.div>
 
@@ -274,14 +273,14 @@ export function HeroPlayhead({ corridors, clipperAgentId }: Props) {
                   className="order-3 w-full max-w-[248px] shrink-0 rounded-[20px] border border-[#16A34A]/25 bg-white px-4 py-3.5 shadow-[0_20px_48px_rgba(13,14,17,0.07)] sm:mt-44"
                 >
                   <div className="text-[11px] font-semibold text-[#6B7280]">
-                    Instant local payout
+                    Example payout for one Short
                   </div>
                   <div className="font-display mt-1 whitespace-nowrap text-[20px] font-extrabold tracking-[-0.03em] text-[#15803D]">
                     {clip.symbol}
                     {localPayout.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                   </div>
                   <div className="mt-0.5 text-[11.5px] text-[#6B7280]">
-                    Paid in {clip.currency} · 6 seconds
+                    Paid in {clip.currency} at today&apos;s Textile FX rate
                   </div>
                 </motion.div>
               </AnimatePresence>

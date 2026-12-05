@@ -20,7 +20,7 @@ export function SiteFooter({ builderCode }: Props) {
               </span>
             </div>
             <p className="max-w-sm text-[14px] leading-relaxed text-[#5C6270]">
-              Autonomous YouTube Shorts clipping &amp; instant local-currency payouts for creators
+              YouTube Shorts clipping bounties, paid in local currency on Celo
               and clippers worldwide.
             </p>
           </div>

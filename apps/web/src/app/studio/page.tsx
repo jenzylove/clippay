@@ -182,7 +182,6 @@ function StudioContent() {
             <ClaimPayoutTab
               campaigns={campaigns}
               initialCampaignId={selectedCampaignId}
-              clipperAgentId={health?.erc8004.clipperAgentId ?? null}
               onClaimCompleted={() => void loadAll()}
             />
           )}
@@ -203,8 +202,8 @@ function StudioContent() {
                 <thead className="border-b border-[#ECEEF2] font-mono text-[11px] text-[#7A8191]">
                   <tr>
                     <th className="pb-3 pr-4">Video</th>
-                    <th className="pb-3 pr-4">Creator</th>
-                    <th className="pb-3 pr-4">Delta views</th>
+                    <th className="pb-3 pr-4">Wallet</th>
+                    <th className="pb-3 pr-4">New views</th>
                     <th className="pb-3 pr-4">Local payout</th>
                     <th className="pb-3">Status</th>
                   </tr>
@@ -213,7 +212,7 @@ function StudioContent() {
                   {submissions.map((s) => (
                     <tr key={s.id} className="text-[#0D0E11]">
                       <td className="py-3 pr-4 font-medium">{s.videoTitle}</td>
-                      <td className="py-3 pr-4 font-mono text-[#15803D]">#{s.clipperAgentId}</td>
+                      <td className="py-3 pr-4 font-mono text-[#15803D]">{s.clipperWallet.slice(0, 6)}…{s.clipperWallet.slice(-4)}</td>
                       <td className="py-3 pr-4 font-mono">{s.paidDeltaViews.toLocaleString()}</td>
                       <td className="py-3 pr-4 font-mono font-semibold text-[#0D0E11]">
                         {s.payoutLocalFormatted}

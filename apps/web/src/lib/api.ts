@@ -96,11 +96,16 @@ export interface ProofItem {
   createdAt: string;
 }
 
+export const BRAND_KEY_STORAGE = "clippay_brand_key";
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const brandKey =
+    typeof window !== "undefined" ? window.localStorage.getItem(BRAND_KEY_STORAGE) : null;
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
+      ...(brandKey ? { "x-clippay-admin": brandKey } : {}),
       ...(init?.headers ?? {}),
     },
     cache: "no-store",
@@ -108,7 +113,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg =
-      typeof data?.error === "string" ? data.error : `API request failed (${res.status})`;
+      typeof data?.error === "string" ? data.error : "Something went wrong. Please try again.";
     const err = new Error(msg) as Error & { status?: number; payload?: unknown };
     err.status = res.status;
     err.payload = data;
