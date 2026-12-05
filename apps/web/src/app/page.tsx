@@ -1,29 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch, type CorridorRate, type HealthResponse, type ProofItem } from "@/lib/api";
+import { apiFetch, type Campaign, type CorridorRate, type HealthResponse } from "@/lib/api";
 import { TopNav } from "@/components/TopNav";
 import { HeroPlayhead } from "@/components/HeroPlayhead";
+import { PayoutCalculatorSection } from "@/components/PayoutCalculatorSection";
 import { LandingSections } from "@/components/LandingSections";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export default function HomePage() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [corridors, setCorridors] = useState<CorridorRate[]>([]);
-  const [proofs, setProofs] = useState<ProofItem[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
 
   const loadData = useCallback(async () => {
     try {
-      const [h, c, p] = await Promise.all([
+      const [h, c, camps] = await Promise.all([
         apiFetch<HealthResponse>("/api/health"),
         apiFetch<{ corridors: CorridorRate[] }>("/api/corridors"),
-        apiFetch<{ proofs: ProofItem[] }>("/api/proofs"),
+        apiFetch<{ campaigns: Campaign[] }>("/api/campaigns"),
       ]);
       setHealth(h);
       setCorridors(c.corridors);
-      setProofs(p.proofs);
+      setCampaigns(camps.campaigns);
     } catch {
-      // Keep graceful defaults if a transient RPC call fails
+      // Keep graceful UI defaults on transient network errors
     }
   }, []);
 
@@ -39,7 +40,8 @@ export default function HomePage() {
           corridors={corridors}
           clipperAgentId={health?.erc8004.clipperAgentId ?? null}
         />
-        <LandingSections health={health} corridors={corridors} proofs={proofs} />
+        <PayoutCalculatorSection corridors={corridors} />
+        <LandingSections campaigns={campaigns} />
       </main>
       <SiteFooter builderCode={health?.builderCode} />
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CheckCircle2,
   ExternalLink,
@@ -80,13 +80,29 @@ interface ClaimResult {
 
 interface Props {
   campaigns: Campaign[];
+  initialCampaignId?: string | null;
   clipperAgentId: string | null;
   onClaimCompleted: () => void;
 }
 
-export function ClaimPayoutTab({ campaigns, clipperAgentId, onClaimCompleted }: Props) {
+export function ClaimPayoutTab({
+  campaigns,
+  initialCampaignId,
+  clipperAgentId,
+  onClaimCompleted,
+}: Props) {
   const activeCampaigns = campaigns.filter((c) => c.sessionStatus === "active");
-  const [campaignId, setCampaignId] = useState(activeCampaigns[0]?.id ?? "");
+  const [campaignId, setCampaignId] = useState(
+    initialCampaignId || activeCampaigns[0]?.id || ""
+  );
+
+  useEffect(() => {
+    if (initialCampaignId) {
+      setCampaignId(initialCampaignId);
+    } else if (!campaignId && activeCampaigns[0]?.id) {
+      setCampaignId(activeCampaigns[0].id);
+    }
+  }, [initialCampaignId, activeCampaigns, campaignId]);
   const [videoUrl, setVideoUrl] = useState("");
   const [clipperWallet, setClipperWallet] = useState("");
   const [currency, setCurrency] = useState<LocalCurrency>("cNGN");

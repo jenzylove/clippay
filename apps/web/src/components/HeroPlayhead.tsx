@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, CheckCircle2, Play, Scissors, Sparkles } from "lucide-react";
 import type { CorridorRate } from "@/lib/api";
 
 interface Props {
@@ -8,161 +11,282 @@ interface Props {
   clipperAgentId: string | null;
 }
 
-const WAVEFORM_BARS = [
-  { h: 38, done: true },
-  { h: 76, done: true },
-  { h: 52, done: true },
-  { h: 92, done: true },
-  { h: 64, done: true },
-  { h: 84, done: true },
-  { h: 46, done: true },
-  { h: 74, done: true },
-  { h: 56, done: false },
-  { h: 40, done: false },
-  { h: 68, done: false },
-  { h: 34, done: false },
+const DEMO_CLIPS = [
+  {
+    id: "lagos",
+    city: "Lagos",
+    currency: "cNGN" as const,
+    symbol: "₦",
+    fallbackRate: 1456.42,
+    usdtEarned: 10,
+    creatorHandle: "@tunde.edits",
+    title: "Founder Podcast Ep. 42 — Why local payouts win",
+    viewsLabel: "10,000 verified views",
+    timecode: "00:18:12",
+    gradient:
+      "radial-gradient(circle at 65% 28%, rgba(230,57,70,0.42), transparent 52%), radial-gradient(circle at 22% 78%, rgba(22,163,74,0.34), transparent 56%), linear-gradient(160deg, #1a1d26 0%, #0b0d12 100%)",
+  },
+  {
+    id: "jakarta",
+    city: "Jakarta",
+    currency: "IDRX" as const,
+    symbol: "Rp ",
+    fallbackRate: 18572.61,
+    usdtEarned: 10,
+    creatorHandle: "@rizky.clips",
+    title: "AI Builders Keynote — Best 30 seconds",
+    viewsLabel: "10,000 verified views",
+    timecode: "00:24:06",
+    gradient:
+      "radial-gradient(circle at 30% 30%, rgba(14,165,233,0.38), transparent 52%), radial-gradient(circle at 75% 75%, rgba(22,163,74,0.34), transparent 56%), linear-gradient(160deg, #151b24 0%, #0b0d12 100%)",
+  },
+  {
+    id: "saopaulo",
+    city: "São Paulo",
+    currency: "wBRL" as const,
+    symbol: "R$ ",
+    fallbackRate: 5.31,
+    usdtEarned: 10,
+    creatorHandle: "@lucas.shorts",
+    title: "Creator Economy Breakdown — Clip #09",
+    viewsLabel: "10,000 verified views",
+    timecode: "00:11:29",
+    gradient:
+      "radial-gradient(circle at 60% 25%, rgba(245,158,11,0.38), transparent 52%), radial-gradient(circle at 28% 80%, rgba(22,163,74,0.36), transparent 56%), linear-gradient(160deg, #1b1a16 0%, #0b0d12 100%)",
+  },
 ];
 
+const WAVEFORM = [34, 68, 52, 92, 60, 82, 44, 76, 88, 54, 70, 42, 64, 38];
+
 export function HeroPlayhead({ corridors, clipperAgentId }: Props) {
-  const cngn = corridors.find((c) => c.currency === "cNGN")?.indicativeRatePerUsdt;
-  const liveRates = corridors.filter((c) => c.available && c.indicativeRatePerUsdt);
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % DEMO_CLIPS.length);
+    }, 4400);
+    return () => clearInterval(timer);
+  }, []);
+
+  const clip = DEMO_CLIPS[activeIdx];
+  const liveRateStr = corridors.find((c) => c.currency === clip.currency)?.indicativeRatePerUsdt;
+  const effectiveRate = liveRateStr ? Number(liveRateStr) : clip.fallbackRate;
+  const localPayout = effectiveRate * clip.usdtEarned;
 
   return (
-    <section className="border-b border-[#ECEEF2] bg-white">
-      <div className="mx-auto flex max-w-[1280px] flex-col justify-between px-6 pb-10 pt-14 sm:px-10 sm:pt-20">
-        <div className="grid items-center gap-14 pb-16 lg:grid-cols-12 lg:gap-10 lg:pb-20">
-          {/* Left Copy Column — restrained, crisp, zero jargon */}
-          <div className="lg:col-span-5">
-            <h1 className="font-display text-[48px] font-extrabold leading-[1.02] tracking-[-0.045em] text-[#0D0E11] sm:text-[62px] lg:text-[66px]">
+    <section className="relative overflow-hidden border-b border-[#ECEEF2] bg-white">
+      <div className="mx-auto max-w-[1280px] px-6 pb-20 pt-14 sm:px-10 sm:pb-24 sm:pt-20">
+        <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
+          {/* Left Editorial Pitch */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-5"
+          >
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#E6E8EE] bg-[#F8F9FB] px-3.5 py-1.5 text-[12.5px] font-medium text-[#374151]">
+              <Sparkles className="h-3.5 w-3.5 text-[#E63946]" />
+              <span>Instant payouts for YouTube Shorts clippers</span>
+            </div>
+
+            <h1 className="font-display mt-6 text-[46px] font-extrabold leading-[1.03] tracking-[-0.045em] text-[#0D0E11] sm:text-[60px] lg:text-[64px]">
               <span className="relative inline-block pr-3.5">
-                Cut a Short
-                <span
+                Clip videos
+                <motion.span
                   aria-hidden="true"
+                  animate={{ opacity: [1, 0.35, 1] }}
+                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
                   className="absolute bottom-2 right-0.5 top-2 w-[4px] rounded-full bg-[#E63946]"
                 />
               </span>
               <br />
+              you love.
+              <br />
               Get paid today.
             </h1>
 
-            <p className="mt-6 max-w-[440px] text-[17.5px] leading-[1.6] text-[#525866]">
-              Paste your YouTube Short link. We verify real views and pay straight to your wallet in
-              Naira, Rupiah, or Reais in seconds.
+            <p className="mt-6 max-w-[450px] text-[17px] leading-[1.62] text-[#525866]">
+              Creators post bounties for their podcasts and videos. Cut a 30-second YouTube Short,
+              drop your link, and get paid straight to your local currency in seconds.
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center gap-6">
+            <div className="mt-9 flex flex-wrap items-center gap-4">
               <Link
                 href="/studio"
-                className="rounded-full bg-[#E63946] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_28px_rgba(230,57,70,0.22)] transition hover:-translate-y-0.5 hover:bg-[#d32f3d]"
+                className="group inline-flex items-center gap-2 rounded-full bg-[#E63946] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_30px_rgba(230,57,70,0.24)] transition hover:-translate-y-0.5 hover:bg-[#d32f3d]"
               >
-                Claim a payout
+                Browse live bounties
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
-                href="/proof"
-                className="border-b-[1.5px] border-[#0D0E11] pb-0.5 text-[15px] font-semibold text-[#0D0E11] transition hover:border-[#E63946] hover:text-[#E63946]"
+                href="/studio?tab=launch"
+                className="rounded-full border border-[#D8DCE4] bg-white px-6 py-3.5 text-[15px] font-semibold text-[#0D0E11] transition hover:border-[#0D0E11]"
               >
-                See live proof
+                Post a bounty
               </Link>
             </div>
-          </div>
 
-          {/* Right Signature Visual — 9:16 Vertical Short with side chips BESIDE (never overlapping text) */}
-          <div className="relative flex items-center justify-center lg:col-span-7">
-            {/* Concentrated ambient glow strictly behind the composed object */}
+            {/* Interactive City Switcher Pills */}
+            <div className="mt-10 flex flex-wrap items-center gap-2 text-[12.5px] text-[#6B7280]">
+              <span className="mr-1">Paying live in:</span>
+              {DEMO_CLIPS.map((c, idx) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setActiveIdx(idx)}
+                  className={`rounded-full px-3 py-1 font-medium transition ${
+                    idx === activeIdx
+                      ? "bg-[#0D0E11] text-white"
+                      : "bg-[#F3F4F6] text-[#525866] hover:bg-[#E5E7EB]"
+                  }`}
+                >
+                  {c.city}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Right Animated Layered 9:16 Studio Stage */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            className="relative flex items-center justify-center lg:col-span-7"
+          >
+            {/* Soft studio glow behind the composed stage only */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute h-[340px] w-[340px] rounded-full bg-[radial-gradient(circle,rgba(230,57,70,0.12),rgba(22,163,74,0.08)_55%,transparent_72%)] blur-2xl"
+              className="pointer-events-none absolute h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgba(230,57,70,0.12),rgba(22,163,74,0.1)_55%,transparent_72%)] blur-3xl"
             />
 
             <div className="relative flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6">
-              {/* Left Side Chip (completely beside the phone) */}
-              <div className="order-2 w-full max-w-[205px] rounded-[18px] border border-[#E6E8EE] bg-white px-4 py-3.5 shadow-[0_18px_40px_rgba(13,14,17,0.06)] sm:order-1 sm:-translate-y-24">
-                <div className="text-[11px] font-semibold text-[#6B7280]">Verified human</div>
-                <div className="font-display mt-1 text-[19px] font-bold tracking-[-0.03em] text-[#0D0E11]">
-                  Creator #{clipperAgentId || "266"}
+              {/* Left Floating Verification Chip — completely beside phone */}
+              <motion.div
+                animate={{ y: [-4, 4, -4] }}
+                transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+                className="order-2 w-full max-w-[205px] rounded-[20px] border border-[#E6E8EE] bg-white px-4 py-3.5 shadow-[0_20px_48px_rgba(13,14,17,0.07)] sm:order-1 sm:-mt-40"
+              >
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#15803D]">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Real human verified
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-[#6B7280]">
-                  1 person · 0 bots
+                <div className="font-display mt-1 text-[17px] font-bold tracking-[-0.025em] text-[#0D0E11]">
+                  {clip.creatorHandle}
                 </div>
-              </div>
+                <div className="mt-0.5 text-[11.5px] text-[#6B7280]">
+                  Creator ID #{clipperAgentId || "266"} · Zero bots
+                </div>
+              </motion.div>
 
-              {/* Center 9:16 Vertical Short Frame */}
-              <div className="order-1 relative z-10 flex h-[438px] w-[252px] shrink-0 flex-col justify-between rounded-[34px] bg-gradient-to-b from-[#171920] to-[#0B0C10] p-4 text-white shadow-[0_34px_72px_rgba(13,14,17,0.22)] ring-1 ring-black/10 sm:order-2">
-                <div className="flex items-center justify-between font-mono text-[11px] text-white/70">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-white">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#E63946]" />
-                    00:14:08
-                  </span>
-                  <span>SHORTS</span>
-                </div>
+              {/* Center Layered 9:16 Vertical Short Phone */}
+              <div className="order-1 relative z-10 sm:order-2">
+                {/* Subtle back depth card (layered Shorts stack feel) */}
+                <div
+                  aria-hidden="true"
+                  className="absolute -right-3.5 top-6 -z-10 h-[410px] w-[248px] rotate-[4deg] rounded-[34px] bg-[#ECEEF2]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-3.5 top-8 -z-10 h-[400px] w-[248px] -rotate-[4deg] rounded-[34px] bg-[#F4F5F8]"
+                />
 
-                <div className="relative my-3.5 flex flex-1 flex-col justify-end overflow-hidden rounded-[20px] bg-[#14171F] p-4">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_60%_32%,rgba(230,57,70,0.28),transparent_54%),radial-gradient(circle_at_30%_78%,rgba(22,163,74,0.22),transparent_56%)]"
-                  />
-                  <div className="absolute left-1/2 top-[43%] flex h-[50px] w-[50px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
-                    <span className="ml-1 border-y-[8px] border-l-[13px] border-y-transparent border-l-white" />
+                <div className="relative flex h-[452px] w-[262px] shrink-0 flex-col justify-between rounded-[36px] bg-[#0D0E11] p-4 text-white shadow-[0_36px_80px_rgba(13,14,17,0.24)] ring-1 ring-black/10">
+                  {/* Top Bar */}
+                  <div className="flex items-center justify-between font-mono text-[11px] text-white/75">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-white">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#E63946]" />
+                      {clip.timecode}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-white/60">
+                      <Scissors className="h-3 w-3" /> SHORT
+                    </span>
                   </div>
-                  <div className="relative z-10">
-                    <div className="text-[13px] font-semibold leading-snug text-white">
-                      Celo Builder Highlight
-                    </div>
-                    <div className="mt-1 font-mono text-[11px] text-[#86EFAC]">
-                      Live YouTube views checked
-                    </div>
-                  </div>
-                </div>
 
-                {/* Animated Waveform Scrubber */}
-                <div className="relative flex h-9 items-center gap-[3px] rounded-[10px] bg-white/[0.07] px-2 py-1.5">
-                  {WAVEFORM_BARS.map((b, idx) => (
-                    <span
-                      key={idx}
-                      style={{ height: `${b.h}%` }}
-                      className={`flex-1 rounded-[2px] ${
-                        b.done ? "bg-[#16A34A]" : "bg-white/25"
-                      }`}
+                  {/* Animated Clip Canvas */}
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={clip.id}
+                      initial={{ opacity: 0, scale: 0.98 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 1.02 }}
+                      transition={{ duration: 0.35 }}
+                      style={{ background: clip.gradient }}
+                      className="relative my-3.5 flex flex-1 flex-col justify-between overflow-hidden rounded-[22px] p-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="rounded-full bg-black/35 px-2.5 py-1 text-[10.5px] font-medium text-white/90 backdrop-blur-md">
+                          {clip.city}
+                        </span>
+                        <span className="rounded-full bg-[#16A34A]/25 px-2.5 py-1 font-mono text-[10.5px] font-semibold text-[#86EFAC] backdrop-blur-md">
+                          Live views
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-center">
+                        <motion.div
+                          whileHover={{ scale: 1.08 }}
+                          className="flex h-14 w-14 items-center justify-center rounded-full bg-white/18 backdrop-blur-md ring-1 ring-white/25"
+                        >
+                          <Play className="ml-0.5 h-6 w-6 fill-white text-white" />
+                        </motion.div>
+                      </div>
+
+                      <div>
+                        <div className="text-[13.5px] font-semibold leading-snug text-white">
+                          {clip.title}
+                        </div>
+                        <div className="mt-1 font-mono text-[11px] text-[#86EFAC]">
+                          {clip.viewsLabel}
+                        </div>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+
+                  {/* Animated Waveform Scrubber */}
+                  <div className="relative flex h-10 items-center gap-[3px] rounded-[12px] bg-white/[0.08] px-2.5 py-2">
+                    {WAVEFORM.map((h, i) => (
+                      <span
+                        key={i}
+                        style={{ height: `${h}%` }}
+                        className={`flex-1 rounded-[2px] ${
+                          i < 9 ? "bg-[#22C55E]" : "bg-white/25"
+                        }`}
+                      />
+                    ))}
+                    <motion.span
+                      aria-hidden="true"
+                      animate={{ left: ["14%", "74%", "74%"] }}
+                      transition={{ duration: 4.4, repeat: Infinity, ease: "easeInOut" }}
+                      className="absolute -bottom-1 -top-1 w-[2.5px] rounded-full bg-[#E63946] shadow-[0_0_12px_rgba(230,57,70,0.9)]"
                     />
-                  ))}
-                  <span
-                    aria-hidden="true"
-                    className="animate-playhead absolute -bottom-1 -top-1 w-[2.5px] rounded-full bg-[#E63946] shadow-[0_0_12px_rgba(230,57,70,0.85)]"
-                  />
+                  </div>
                 </div>
               </div>
 
-              {/* Right Side Payout Chip (completely beside the phone, zero overlap) */}
-              <div className="animate-payout-chip order-3 w-full max-w-[248px] shrink-0 rounded-[18px] border border-[#16A34A]/25 bg-white px-4 py-3.5 shadow-[0_18px_40px_rgba(13,14,17,0.06)] sm:translate-y-24">
-                <div className="text-[11px] font-semibold text-[#6B7280]">Settled on Celo</div>
-                <div className="font-display mt-1 whitespace-nowrap text-[18px] font-bold tracking-[-0.03em] text-[#15803D]">
-                  ₦{cngn ? Number(cngn).toLocaleString(undefined, { maximumFractionDigits: 2 }) : "1,456.13"} cNGN
-                </div>
-                <div className="mt-1 font-mono text-[11px] text-[#6B7280]">
-                  6s · Cap enforced
-                </div>
-              </div>
+              {/* Right Floating Payout Chip — completely beside phone, zero text wrap */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={clip.id}
+                  initial={{ opacity: 0, x: 14 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -10 }}
+                  transition={{ duration: 0.35 }}
+                  className="order-3 w-full max-w-[248px] shrink-0 rounded-[20px] border border-[#16A34A]/25 bg-white px-4 py-3.5 shadow-[0_20px_48px_rgba(13,14,17,0.07)] sm:mt-44"
+                >
+                  <div className="text-[11px] font-semibold text-[#6B7280]">
+                    Instant local payout
+                  </div>
+                  <div className="font-display mt-1 whitespace-nowrap text-[20px] font-extrabold tracking-[-0.03em] text-[#15803D]">
+                    {clip.symbol}
+                    {localPayout.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                  </div>
+                  <div className="mt-0.5 text-[11.5px] text-[#6B7280]">
+                    Paid in {clip.currency} · 6 seconds
+                  </div>
+                </motion.div>
+              </AnimatePresence>
             </div>
-          </div>
-        </div>
-
-        {/* Bottom Quiet Live Rates Strip — single hairline, zero boxes */}
-        <div className="flex flex-col justify-between gap-3 border-t border-[#ECEEF2] pt-5 text-[13px] text-[#6B7280] md:flex-row md:items-center">
-          <span>Live local payouts from $1.00 USD₮</span>
-          <div className="flex flex-wrap gap-x-7 gap-y-1.5 font-mono text-[12.5px] text-[#1F2430]">
-            {liveRates.length > 0 ? (
-              liveRates.map((r) => (
-                <span key={r.currency}>
-                  {r.currency}{" "}
-                  <strong className="font-semibold text-[#15803D]">
-                    {r.indicativeRatePerUsdt}
-                  </strong>
-                </span>
-              ))
-            ) : (
-              <span>Fetching live Textile FX rates from Celo Mainnet...</span>
-            )}
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

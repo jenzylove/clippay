@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
+import { ArrowRight, ExternalLink, Plus, RefreshCw, ShieldCheck } from "lucide-react";
 import {
   apiFetch,
   type Campaign,
@@ -15,16 +17,37 @@ import { LaunchCampaignTab } from "@/components/LaunchCampaignTab";
 import { GuardrailLabTab } from "@/components/GuardrailLabTab";
 import { SiteFooter } from "@/components/SiteFooter";
 
-type StudioTab = "claim" | "launch" | "lab";
+type StudioTab = "bounties" | "claim" | "launch" | "lab";
 
-export default function StudioPage() {
-  const [tab, setTab] = useState<StudioTab>("claim");
+function StudioContent() {
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab") as StudioTab | null;
+  const campaignParam = searchParams.get("campaign");
+
+  const [tab, setTab] = useState<StudioTab>(
+    tabParam && ["bounties", "claim", "launch", "lab"].includes(tabParam)
+      ? tabParam
+      : campaignParam
+        ? "claim"
+        : "bounties"
+  );
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(campaignParam);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [corridors, setCorridors] = useState<CorridorRate[]>([]);
   const [corridorsLoading, setCorridorsLoading] = useState(false);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [apiOffline, setApiOffline] = useState(false);
+
+  useEffect(() => {
+    if (tabParam && ["bounties", "claim", "launch", "lab"].includes(tabParam)) {
+      setTab(tabParam);
+    }
+    if (campaignParam) {
+      setSelectedCampaignId(campaignParam);
+      if (!tabParam) setTab("claim");
+    }
+  }, [tabParam, campaignParam]);
 
   const loadAll = useCallback(async () => {
     try {
@@ -60,6 +83,12 @@ export default function StudioPage() {
   }, [loadAll, loadCorridors]);
 
   const liveRates = corridors.filter((c) => c.available && c.indicativeRatePerUsdt);
+  const activeCampaigns = campaigns.filter((c) => c.sessionStatus === "active");
+
+  function handleSelectBountyToClip(id: string) {
+    setSelectedCampaignId(id);
+    setTab("claim");
+  }
 
   return (
     <div className="min-h-screen bg-white text-[#0D0E11]">
@@ -81,17 +110,20 @@ export default function StudioPage() {
               ClipPay Studio
             </h1>
             <p className="mt-1.5 text-[15.5px] text-[#525866]">
-              Verify live YouTube Shorts, manage non-custodial Altana vaults, or fire live attack
-              probes on Celo Mainnet.
+              Browse open clipping bounties, claim instant local payouts, or fund a capped creator
+              vault.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <TabPill active={tab === "bounties"} onClick={() => setTab("bounties")}>
+              Open bounties ({activeCampaigns.length})
+            </TabPill>
             <TabPill active={tab === "claim"} onClick={() => setTab("claim")}>
               Claim payout
             </TabPill>
             <TabPill active={tab === "launch"} onClick={() => setTab("launch")}>
-              Brand vault ({campaigns.length})
+              Post a bounty
             </TabPill>
             <TabPill active={tab === "lab"} onClick={() => setTab("lab")}>
               Guardrail lab
@@ -139,9 +171,17 @@ export default function StudioPage() {
 
         {/* Active Studio Workspace */}
         <div className="py-10">
+          {tab === "bounties" && (
+            <OpenBountiesBoard
+              campaigns={campaigns}
+              onClip={handleSelectBountyToClip}
+              onPostBounty={() => setTab("launch")}
+            />
+          )}
           {tab === "claim" && (
             <ClaimPayoutTab
               campaigns={campaigns}
+              initialCampaignId={selectedCampaignId}
               clipperAgentId={health?.erc8004.clipperAgentId ?? null}
               onClaimCompleted={() => void loadAll()}
             />
@@ -192,6 +232,172 @@ export default function StudioPage() {
 
       <SiteFooter builderCode={health?.builderCode} />
     </div>
+  );
+}
+
+function OpenBountiesBoard({
+  campaigns,
+  onClip,
+  onPostBounty,
+}: {
+  campaigns: Campaign[];
+  onClip: (campaignId: string) => void;
+  onPostBounty: () => void;
+}) {
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-[#E63946]">
+            Live clipping marketplace
+          </p>
+          <h2 className="mt-1.5 font-display text-[26px] font-extrabold tracking-[-0.03em] text-[#0D0E11]">
+            Pick a video, cut a Short, get paid per 1,000 views.
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onPostBounty}
+          className="inline-flex items-center gap-2 self-start rounded-full border border-[#D8DCE4] bg-white px-5 py-2.5 text-[13.5px] font-semibold text-[#0D0E11] transition hover:border-[#0D0E11] sm:self-auto"
+        >
+          <Plus className="h-4 w-4" />
+          Request clippers for your video
+        </button>
+      </div>
+
+      {campaigns.length === 0 ? (
+        <div className="rounded-3xl border border-[#ECEEF2] bg-[#F7F8FA] p-10 text-center">
+          <p className="font-display text-[20px] font-bold text-[#0D0E11]">
+            No active bounties right now
+          </p>
+          <p className="mt-2 text-[14.5px] text-[#525866]">
+            Creators and brands can fund a capped clipping bounty in seconds.
+          </p>
+          <button
+            type="button"
+            onClick={onPostBounty}
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#E63946] px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-[#d32f3d]"
+          >
+            Post the first bounty
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <div className="divide-y divide-[#ECEEF2] border-y border-[#ECEEF2]">
+          {campaigns.map((camp, idx) => {
+            const remaining = Math.max(0, camp.totalBudgetUsdt - camp.spentUsdt);
+            const pctUsed =
+              camp.totalBudgetUsdt > 0
+                ? Math.min(100, Math.round((camp.spentUsdt / camp.totalBudgetUsdt) * 100))
+                : 0;
+            const isActive = camp.sessionStatus === "active";
+
+            return (
+              <motion.div
+                key={camp.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: idx * 0.05 }}
+                className="flex flex-col justify-between gap-6 py-7 lg:flex-row lg:items-center"
+              >
+                <div className="min-w-0 flex-1 space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono text-[11.5px] font-semibold uppercase tracking-wide text-[#525866]">
+                      {camp.brandName}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
+                        isActive
+                          ? "bg-[#ECFDF3] text-[#15803D]"
+                          : "bg-[#FEF2F2] text-[#991B1B]"
+                      }`}
+                    >
+                      <ShieldCheck className="h-3 w-3" />
+                      {isActive ? "Vault funded & active" : camp.sessionStatus}
+                    </span>
+                    <span className="rounded-full bg-[#F7F8FA] px-2.5 py-0.5 font-mono text-[11.5px] text-[#525866]">
+                      Tag: {camp.requiredTag}
+                    </span>
+                  </div>
+
+                  <h3 className="font-display text-[21px] font-bold tracking-[-0.02em] text-[#0D0E11]">
+                    {camp.title}
+                  </h3>
+
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13.5px] text-[#525866]">
+                    <span>
+                      Pays{" "}
+                      <strong className="font-mono font-semibold text-[#15803D]">
+                        ${camp.ratePer1kUsdt.toFixed(2)}
+                      </strong>{" "}
+                      per 1,000 views
+                    </span>
+                    <span>
+                      Max{" "}
+                      <strong className="font-mono font-semibold text-[#0D0E11]">
+                        ${camp.maxPerClipUsdt.toFixed(2)}
+                      </strong>{" "}
+                      per Short
+                    </span>
+                    <a
+                      href={camp.sourceVideoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-[#0D0E11] underline underline-offset-4 hover:text-[#E63946]"
+                    >
+                      Watch source video
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+
+                  {/* Remaining budget progress */}
+                  <div className="max-w-md pt-1">
+                    <div className="flex items-center justify-between text-[12px] text-[#6B7280]">
+                      <span>Remaining budget</span>
+                      <span className="font-mono font-semibold text-[#0D0E11]">
+                        ${remaining.toFixed(2)} / ${camp.totalBudgetUsdt.toFixed(2)} USD₮
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#ECEEF2]">
+                      <div
+                        className="h-full rounded-full bg-[#15803D] transition-all"
+                        style={{ width: `${Math.max(4, 100 - pctUsed)}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={!isActive}
+                    onClick={() => onClip(camp.id)}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#E63946] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_10px_24px_rgba(230,57,70,0.2)] transition hover:bg-[#d32f3d] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    Clip this & claim
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function StudioPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-white text-[14px] text-[#525866]">
+          Loading ClipPay Studio...
+        </div>
+      }
+    >
+      <StudioContent />
+    </Suspense>
   );
 }
 

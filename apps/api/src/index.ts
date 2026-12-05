@@ -42,6 +42,101 @@ import { createCeloX402Server, enforceX402OrWaive } from "./x402.js";
 const app = new Hono();
 app.use("/*", cors());
 
+// -----------------------------------------------------------------------------
+// Security Hardening: Global Sanitized Error Handler, Sliding-Window Rate Limit
+// & Idempotency-Key Deduplication Cache
+// -----------------------------------------------------------------------------
+app.onError((err, c) => {
+  console.error("[ClipPay API Error]", err instanceof Error ? err.message : err);
+  return c.json(
+    {
+      error: "Request could not be completed. Please retry or check parameters.",
+      code: "INTERNAL_ERROR",
+    },
+    500
+  );
+});
+
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_WRITES = 30;
+const ipWriteBuckets = new Map<string, number[]>();
+
+export function resetApiHardeningState() {
+  ipWriteBuckets.clear();
+  claimIdempotencyCache.clear();
+}
+
+function getClientIp(headers: Headers): string {
+  const fwd = headers.get("x-forwarded-for");
+  if (fwd) return fwd.split(",")[0]?.trim() || "unknown";
+  return headers.get("x-real-ip")?.trim() || "local";
+}
+
+app.use("/api/*", async (c, next) => {
+  const method = c.req.method.toUpperCase();
+  const path = c.req.path;
+  const isProtectedWrite =
+    method === "POST" &&
+    (path === "/api/campaigns" ||
+      path === "/api/claim" ||
+      path.startsWith("/api/attack/"));
+
+  if (isProtectedWrite && process.env.CLIPPAY_DISABLE_RATE_LIMIT !== "true") {
+    const ip = getClientIp(c.req.raw.headers);
+    const now = Date.now();
+    const recent = (ipWriteBuckets.get(ip) ?? []).filter(
+      (ts) => now - ts < RATE_LIMIT_WINDOW_MS
+    );
+    if (recent.length >= RATE_LIMIT_MAX_WRITES) {
+      const oldest = recent[0] ?? now;
+      const retryAfterSec = Math.max(1, Math.ceil((RATE_LIMIT_WINDOW_MS - (now - oldest)) / 1000));
+      c.header("Retry-After", String(retryAfterSec));
+      return c.json(
+        {
+          error: "Too many write requests from this IP. Please slow down.",
+          code: "RATE_LIMITED",
+          retryAfterSec,
+        },
+        429
+      );
+    }
+    recent.push(now);
+    ipWriteBuckets.set(ip, recent);
+  }
+
+  await next();
+});
+
+interface CachedIdempotentResponse {
+  status: number;
+  body: Record<string, unknown>;
+  expiresAt: number;
+}
+const IDEMPOTENCY_TTL_MS = 10 * 60_000;
+const claimIdempotencyCache = new Map<string, CachedIdempotentResponse>();
+
+function getCachedIdempotentClaim(key: string): CachedIdempotentResponse | null {
+  const hit = claimIdempotencyCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    claimIdempotencyCache.delete(key);
+    return null;
+  }
+  return hit;
+}
+
+function saveIdempotentClaim(key: string, status: number, body: Record<string, unknown>) {
+  if (claimIdempotencyCache.size >= 500) {
+    const firstKey = claimIdempotencyCache.keys().next().value;
+    if (firstKey) claimIdempotencyCache.delete(firstKey);
+  }
+  claimIdempotencyCache.set(key, {
+    status,
+    body,
+    expiresAt: Date.now() + IDEMPOTENCY_TTL_MS,
+  });
+}
+
 export const db = new ClipPayDatabase();
 const selfVerifier = createClipPaySelfVerifier();
 const { facilitator } = createCeloX402Server();
@@ -494,6 +589,15 @@ app.post("/api/verify-clip", async (c) => {
 // POST /api/claim — Full Autonomous ClipPay Payout Agent Loop
 // -----------------------------------------------------------------------------
 app.post("/api/claim", async (c) => {
+  const idempotencyKey = c.req.header("Idempotency-Key")?.trim();
+  if (idempotencyKey) {
+    const cached = getCachedIdempotentClaim(idempotencyKey);
+    if (cached) {
+      c.header("X-Idempotency-Replay", "true");
+      return c.json(cached.body, cached.status as 200 | 400 | 402 | 403 | 404 | 409 | 422 | 429 | 500);
+    }
+  }
+
   const parsed = claimSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) {
     return c.json({ error: "Invalid claim payload", issues: parsed.error.issues }, 400);
@@ -713,7 +817,7 @@ app.post("/api/claim", async (c) => {
     erc8021Verified: settlement.erc8021Verified,
   });
 
-  return c.json({
+  const responsePayload = {
     approved: true,
     submission: paidSubmission,
     verifiedAgent,
@@ -735,7 +839,13 @@ app.post("/api/claim", async (c) => {
       erc8004ReputationCeloscanUrl: erc8004CeloscanUrl,
       erc8021Verified: settlement.erc8021Verified,
     },
-  });
+  };
+
+  if (idempotencyKey) {
+    saveIdempotentClaim(idempotencyKey, 200, responsePayload);
+  }
+
+  return c.json(responsePayload);
 });
 
 // -----------------------------------------------------------------------------
