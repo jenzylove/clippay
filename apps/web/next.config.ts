@@ -9,10 +9,9 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   outputFileTracingRoot: path.join(currentDir, "../.."),
-  transpilePackages: ["@clippay/api", "@clippay/core"],
+  transpilePackages: ["@clippay/api", "@clippay/core", "@selfxyz/agent-sdk"],
   serverExternalPackages: [
     "@altananetwork/sdk",
-    "@selfxyz/agent-sdk",
     "@celo/attribution-tags",
     "@x402/core",
     "@x402/evm",
