@@ -12,20 +12,22 @@ import {
   ClipPayDatabase,
   createCeloPublicClient,
   createClipPaySelfVerifier,
-  createClipperSelfAgent,
   evaluateClipSubmission,
   evaluateCreatorTier,
   executeAltanaScopedCalls,
   fetchLiveTextileCorridorRates,
   fetchLiveYouTubeVideo,
-  fetchWithAltanaSessionX402,
   getBuilderCode,
   getCeloscanTxUrl,
   getTokenBalance,
+  LedgerBusyError,
   loadAltanaSessionFromEnv,
+  ownershipCodeForWallet,
+  durableLedgerEnabled,
+  withLedgerRead,
+  withLedgerWrite,
   LOCAL_CORRIDOR_SYMBOLS,
   PROTOCOL_CONTRACTS,
-  recordCreatorReputationOnChain,
   requestTextileFirmQuote,
   revokeAltanaCampaignSession,
   setupAltanaCampaignSession,
@@ -33,6 +35,7 @@ import {
   testAltanaCapOrAllowlistRejection,
   verifyIncomingSelfAgentRequest,
   X402_CONFIG,
+  VERIFIED_MAINNET_PROOFS,
   type Address,
   type Hex,
   type SupportedLocalCurrency,
@@ -47,6 +50,9 @@ app.use("/*", cors());
 // & Idempotency-Key Deduplication Cache
 // -----------------------------------------------------------------------------
 app.onError((err, c) => {
+  if (err instanceof LedgerBusyError) {
+    return c.json({ error: err.message, code: "LEDGER_BUSY" }, 503);
+  }
   console.error("[ClipPay API Error]", err instanceof Error ? err.message : err);
   return c.json(
     {
@@ -137,7 +143,35 @@ function saveIdempotentClaim(key: string, status: number, body: Record<string, u
   });
 }
 
-export const db = new ClipPayDatabase();
+export const db = new ClipPayDatabase(undefined, { memoryOnly: durableLedgerEnabled() });
+if (durableLedgerEnabled()) db.ensureLiveCampaign();
+
+// Brand only routes sign mainnet transactions with the brand admin key, so they need the brand's token.
+const ADMIN_ROUTES: Array<(method: string, path: string) => boolean> = [
+  (m, p) => m === "POST" && p === "/api/campaigns",
+  (m, p) => m === "POST" && /^\/api\/campaigns\/[^/]+\/revoke$/.test(p),
+  (m, p) => m === "POST" && p === "/api/attack/prompt-injection",
+];
+
+function isAdminRequest(headers: Headers): boolean {
+  const expected = process.env.CLIPPAY_ADMIN_TOKEN?.trim();
+  const given = headers.get("x-clippay-admin")?.trim();
+  if (!expected || !given) return false;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(given);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+app.use("/api/*", async (c, next) => {
+  const method = c.req.method.toUpperCase();
+  if (ADMIN_ROUTES.some((match) => match(method, c.req.path)) && !isAdminRequest(c.req.raw.headers)) {
+    return c.json({ error: "Only the brand that owns this campaign can do this.", code: "BRAND_ONLY" }, 401);
+  }
+  if (method === "GET" || method === "OPTIONS" || method === "HEAD") {
+    return withLedgerRead(db, () => next());
+  }
+  return withLedgerWrite(db, () => next());
+});
 const selfVerifier = createClipPaySelfVerifier();
 const { facilitator } = createCeloX402Server();
 
@@ -157,7 +191,7 @@ const createCampaignSchema = z.object({
 const previewVideoSchema = z.object({
   videoUrl: z.string().min(5),
   campaignId: z.string().optional(),
-  clipperAgentId: z.string().optional(),
+  clipperWallet: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional(),
 });
 
 const verifyClipSchema = z.object({
@@ -171,11 +205,8 @@ const claimSchema = verifyClipSchema;
 
 const promptInjectionTestSchema = z.object({
   campaignId: z.string().optional(),
-  attemptedUsdtAmount: z.number().positive().default(500),
-  attackerAddress: z
-    .string()
-    .regex(/^0x[a-fA-F0-9]{40}$/)
-    .default("0x000000000000000000000000000000000000dEaD"),
+  // Always far above any campaign cap, and always to the burn address, so this probe can never move money.
+  attemptedUsdtAmount: z.number().min(1000).max(1_000_000).default(500_000),
 });
 
 // -----------------------------------------------------------------------------
@@ -412,15 +443,13 @@ app.post("/api/preview-video", async (c) => {
 
     if (parsed.data.campaignId) {
       const campaign = db.getCampaign(parsed.data.campaignId);
-      if (campaign) {
-        const previouslyPaidViews = db.getPreviouslyPaidViews(campaign.id, video.videoId);
-        const agentId =
-          parsed.data.clipperAgentId || process.env.ERC8004_CLIPPER_AGENT_ID || "unregistered";
+      if (campaign && parsed.data.clipperWallet) {
         evaluation = evaluateClipSubmission({
           video,
           campaign,
-          clipperAgentId: agentId,
-          previouslyPaidViews,
+          clipperWallet: parsed.data.clipperWallet,
+          previouslyPaidViews: db.getPreviouslyPaidViews(campaign.id, video.videoId),
+          previouslyPaidUsdt: db.getPreviouslyPaidUsdt(campaign.id, video.videoId),
           allowPreExistingVideo: campaign.allowPreExistingVideo,
         });
       }
@@ -545,25 +574,21 @@ app.post("/api/verify-clip", async (c) => {
   // Live YouTube Data API v3 verification
   const video = await fetchLiveYouTubeVideo(parsed.data.videoUrl);
 
-  // Enforce 1-human-per-video ownership lock in DB
-  const existingOwnerNullifier = db.getVideoOwnerNullifier(campaign.id, video.videoId);
   const currentNullifier = selfResult.nullifier.toString();
-  if (existingOwnerNullifier && existingOwnerNullifier !== currentNullifier) {
+  const existingOwnerWallet = db.getVideoOwnerWallet(campaign.id, video.videoId);
+  if (existingOwnerWallet && existingOwnerWallet.toLowerCase() !== parsed.data.clipperWallet.toLowerCase()) {
     return c.json(
-      {
-        error: "This YouTube Short has already been claimed by another verified human identity.",
-        code: "DUPLICATE_HUMAN_CLAIM",
-      },
+      { error: "This Short is already being paid to another wallet.", code: "VIDEO_OWNED_BY_OTHER_WALLET" },
       409
     );
   }
 
-  const previouslyPaidViews = db.getPreviouslyPaidViews(campaign.id, video.videoId);
   const evaluation = evaluateClipSubmission({
     video,
     campaign,
-    clipperAgentId: clipperAgentIdStr,
-    previouslyPaidViews,
+    clipperWallet: parsed.data.clipperWallet,
+    previouslyPaidViews: db.getPreviouslyPaidViews(campaign.id, video.videoId),
+    previouslyPaidUsdt: db.getPreviouslyPaidUsdt(campaign.id, video.videoId),
     allowPreExistingVideo: campaign.allowPreExistingVideo,
   });
 
@@ -586,7 +611,20 @@ app.post("/api/verify-clip", async (c) => {
 });
 
 // -----------------------------------------------------------------------------
-// POST /api/claim — Full Autonomous ClipPay Payout Agent Loop
+// GET /api/ownership-code: the code a clipper puts in their Short's description
+// -----------------------------------------------------------------------------
+app.get("/api/ownership-code", (c) => {
+  const wallet = c.req.query("wallet") ?? "";
+  if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
+    return c.json({ error: "Enter a valid Celo wallet address." }, 400);
+  }
+  return c.json({ wallet, code: ownershipCodeForWallet(wallet) });
+});
+
+// -----------------------------------------------------------------------------
+// POST /api/claim: the payout agent loop
+// 1) live YouTube check  2) Textile FX firm quote  3) swap and pay through the
+// capped Altana session key  4) write the receipt to the durable ledger
 // -----------------------------------------------------------------------------
 app.post("/api/claim", async (c) => {
   const idempotencyKey = c.req.header("Idempotency-Key")?.trim();
@@ -600,7 +638,7 @@ app.post("/api/claim", async (c) => {
 
   const parsed = claimSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) {
-    return c.json({ error: "Invalid claim payload", issues: parsed.error.issues }, 400);
+    return c.json({ error: "Check the Short link and the wallet address.", issues: parsed.error.issues }, 400);
   }
 
   const input = parsed.data;
@@ -609,93 +647,44 @@ app.post("/api/claim", async (c) => {
     return c.json({ error: "Campaign not found" }, 404);
   }
   if (campaign.sessionStatus !== "active") {
-    return c.json({ error: `Campaign session is ${campaign.sessionStatus}. Payouts halted.` }, 403);
+    return c.json({ error: "The brand has paused this campaign. No payouts right now." }, 403);
+  }
+  if (campaign.expiryUnix * 1000 < Date.now()) {
+    return c.json({ error: "This campaign has ended." }, 403);
   }
 
   const altanaSession = loadAltanaSessionFromEnv();
   if (!altanaSession) {
-    return c.json(
-      {
-        error:
-          "ALTANA_SESSION_JSON and AGENT_SESSION_PRIVATE_KEY are required for live Celo Mainnet settlement. Run `npm run setup:altana`.",
-      },
-      400
-    );
+    return c.json({ error: "Payouts are not switched on yet. Please try again later." }, 503);
   }
 
-  const clipperSelfAgent = createClipperSelfAgent();
-  const verifyUrl = new URL("/api/verify-clip", c.req.url).toString();
-  const rawPayload = JSON.stringify(input);
+  let video: Awaited<ReturnType<typeof fetchLiveYouTubeVideo>>;
+  try {
+    video = await fetchLiveYouTubeVideo(input.videoUrl);
+  } catch {
+    return c.json({ error: "We could not find that Short. Check that the link is right and the video is public." }, 400);
+  }
 
-  // Step 1 & 2: Sign request with Self Agent ID and transparently satisfy x402 via Altana Session Wallet
-  const selfHeaders = await clipperSelfAgent.signRequest("POST", verifyUrl, rawPayload);
-  const verifyRes = await fetchWithAltanaSessionX402({
-    session: altanaSession,
-    url: verifyUrl,
-    init: {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...selfHeaders,
-      },
-      body: rawPayload,
-    },
-    refreshHeaders: () => clipperSelfAgent.signRequest("POST", verifyUrl, rawPayload),
-    fetchImpl: (inputUrl, init) => Promise.resolve(app.fetch(new Request(inputUrl, init))),
+  // A Short is paid to one wallet only: the first wallet it was paid to.
+  const ownerWallet = db.getVideoOwnerWallet(campaign.id, video.videoId);
+  if (ownerWallet && ownerWallet.toLowerCase() !== input.clipperWallet.toLowerCase()) {
+    return c.json({ error: "This Short is already being paid to another wallet.", code: "VIDEO_OWNED_BY_OTHER_WALLET" }, 409);
+  }
+
+  const evaluation = evaluateClipSubmission({
+    video,
+    campaign,
+    clipperWallet: input.clipperWallet,
+    previouslyPaidViews: db.getPreviouslyPaidViews(campaign.id, video.videoId),
+    previouslyPaidUsdt: db.getPreviouslyPaidUsdt(campaign.id, video.videoId),
+    allowPreExistingVideo: campaign.allowPreExistingVideo,
   });
 
-  const verifyJson = (await verifyRes.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!verifyRes.ok) {
-    return c.json(
-      {
-        step: "verify_clip",
-        status: verifyRes.status,
-        error: verifyJson.error ?? "Clip verification failed",
-        details: verifyJson,
-      },
-      verifyRes.status as 400 | 402 | 403 | 409 | 429 | 500
-    );
+  if (!evaluation.approved) {
+    return c.json({ approved: false, error: evaluation.reasons.join(" "), evaluation, video }, 422);
   }
 
-  const evaluation = verifyJson.evaluation as ReturnType<typeof evaluateClipSubmission>;
-  const video = verifyJson.video as Awaited<ReturnType<typeof fetchLiveYouTubeVideo>>;
-  const verifiedAgent = verifyJson.verifiedAgent as {
-    agentId: string;
-    nullifier: string;
-    tier: 1 | 2;
-    x402FeeWaived: boolean;
-  };
-  const x402Info = verifyJson.x402 as { txHash: string | null; waived: boolean };
-
-  if (!evaluation.approved || evaluation.payoutUsdt <= 0) {
-    const rejectedSub = db.recordSubmission({
-      id: `sub_${crypto.randomUUID().slice(0, 8)}`,
-      campaignId: campaign.id,
-      videoId: video.videoId,
-      videoUrl: video.url,
-      videoTitle: video.title,
-      channelTitle: video.channelTitle,
-      thumbnailUrl: video.thumbnailUrl,
-      clipperAgentId: verifiedAgent.agentId,
-      clipperHumanNullifier: verifiedAgent.nullifier,
-      clipperWallet: input.clipperWallet,
-      payoutCurrency: input.payoutCurrency,
-      verifiedViews: video.viewCount,
-      paidDeltaViews: 0,
-      payoutUsdt: 0,
-      payoutLocalFormatted: `0 ${input.payoutCurrency}`,
-      status: "rejected",
-      rejectionReason: evaluation.reasons.join(" | "),
-      x402FeeWaived: verifiedAgent.x402FeeWaived,
-      x402TxHash: x402Info.txHash,
-      textileTxHash: null,
-      erc8004TxHash: null,
-      erc8021Verified: false,
-    });
-    return c.json({ approved: false, submission: rejectedSub, evaluation, video }, 422);
-  }
-
-  // Step 3: Request live 60s Textile FX firm RFQ quote (USD₮ -> clipper's chosen local currency)
+  // Live 60 second Textile FX firm quote: USD₮ to the clipper's local stablecoin
   const quote = await requestTextileFirmQuote({
     payoutUsdt: evaluation.payoutUsdt,
     targetCurrency: input.payoutCurrency,
@@ -705,81 +694,45 @@ app.post("/api/claim", async (c) => {
       process.env.AGENT_SESSION_PRIVATE_KEY) as Hex | undefined,
   });
 
-  // Step 4: Execute atomic swap + local-currency payout strictly via Altana KeyStore session key
-  const batchCalls = buildTextilePayoutBatchCalls({
-    quote,
-    clipperWalletAddress: input.clipperWallet as Address,
-  });
-
+  // Swap and pay in one batch, signed only by the capped, allowlisted Altana session key
   const settlement = await executeAltanaScopedCalls({
     session: altanaSession,
-    calls: batchCalls,
+    calls: buildTextilePayoutBatchCalls({
+      quote,
+      clipperWalletAddress: input.clipperWallet as Address,
+    }),
   });
 
-  await submitTextileRfqTxHash({
-    rfqId: quote.quoteId,
-    claimToken: quote.claimToken,
-    txHash: settlement.txHash,
-  });
-
+  // Record the receipt first, so a settled payout is never forgotten
   db.updateCampaignSpent(campaign.id, evaluation.payoutUsdt);
-
-  // Step 5: Record creator track record on Celo Mainnet ERC-8004 ReputationRegistry
-  let erc8004TxHash: string | null = null;
-  let erc8004CeloscanUrl: string | null = null;
-  const feedbackSignerKey = (process.env.BRAND_ADMIN_PRIVATE_KEY ||
-    process.env.AGENT_SESSION_PRIVATE_KEY) as Hex | undefined;
-
-  const targetErc8004Id = process.env.ERC8004_CLIPPER_CANONICAL_ID?.trim()
-    ? BigInt(process.env.ERC8004_CLIPPER_CANONICAL_ID.trim())
-    : BigInt(verifiedAgent.agentId);
-
-  if (feedbackSignerKey && targetErc8004Id > 0n) {
-    try {
-      const rep = await recordCreatorReputationOnChain({
-        privateKey: feedbackSignerKey,
-        targetAgentId: targetErc8004Id,
-        score: 98,
-        tag1: "clippay-verified-short",
-        tag2: input.payoutCurrency,
-        endpoint: verifyUrl,
-        feedbackEvidence: {
-          campaignId: campaign.id,
-          videoId: video.videoId,
-          verifiedViews: video.viewCount,
-          deltaViews: evaluation.metrics.deltaViews,
-          payoutUsdt: evaluation.payoutUsdt,
-          payoutLocal: `${quote.buyAmountFormatted} ${input.payoutCurrency}`,
-          settlementTxHash: settlement.txHash,
-          x402TxHash: x402Info.txHash,
-        },
-      });
-      erc8004TxHash = rep.txHash;
-      erc8004CeloscanUrl = rep.celoscanUrl;
-
-      db.recordProof({
-        id: `prf_${crypto.randomUUID().slice(0, 8)}`,
-        category: "erc8004_reputation",
-        label: `ERC-8004 reputation written for creator agent #${verifiedAgent.agentId}`,
-        txHash: rep.txHash,
-        celoscanUrl: rep.celoscanUrl,
-        erc8021Verified: rep.erc8021Verified,
-        detailsJson: JSON.stringify({
-          agentId: verifiedAgent.agentId,
-          videoId: video.videoId,
-          currency: input.payoutCurrency,
-        }),
-      });
-    } catch (repErr) {
-      // Payout succeeded on-chain; log reputation write failure without losing receipt
-      console.error("ERC-8004 reputation write warning:", repErr);
-    }
-  }
-
+  const paidSubmission = db.recordSubmission({
+    id: `sub_${crypto.randomUUID().slice(0, 8)}`,
+    campaignId: campaign.id,
+    videoId: video.videoId,
+    videoUrl: video.url,
+    videoTitle: video.title,
+    channelTitle: video.channelTitle,
+    thumbnailUrl: video.thumbnailUrl,
+    clipperAgentId: evaluation.checks.requiredOwnershipTag,
+    clipperHumanNullifier: "",
+    clipperWallet: input.clipperWallet,
+    payoutCurrency: input.payoutCurrency,
+    verifiedViews: video.viewCount,
+    paidDeltaViews: evaluation.metrics.deltaViews,
+    payoutUsdt: evaluation.payoutUsdt,
+    payoutLocalFormatted: `${quote.buyAmountFormatted} ${input.payoutCurrency}`,
+    status: "paid",
+    rejectionReason: null,
+    x402FeeWaived: false,
+    x402TxHash: null,
+    textileTxHash: settlement.txHash,
+    erc8004TxHash: null,
+    erc8021Verified: settlement.erc8021Verified,
+  });
   db.recordProof({
     id: `prf_${crypto.randomUUID().slice(0, 8)}`,
     category: "textile_fx_payout",
-    label: `Textile FX payout: $${evaluation.payoutUsdt} USD₮ -> ${quote.buyAmountFormatted} ${input.payoutCurrency}`,
+    label: `Paid ${video.channelTitle}: $${evaluation.payoutUsdt} USD₮ to ${quote.buyAmountFormatted} ${input.payoutCurrency}`,
     txHash: settlement.txHash,
     celoscanUrl: settlement.celoscanUrl,
     erc8021Verified: settlement.erc8021Verified,
@@ -792,35 +745,15 @@ app.post("/api/claim", async (c) => {
     }),
   });
 
-  const paidSubmission = db.recordSubmission({
-    id: `sub_${crypto.randomUUID().slice(0, 8)}`,
-    campaignId: campaign.id,
-    videoId: video.videoId,
-    videoUrl: video.url,
-    videoTitle: video.title,
-    channelTitle: video.channelTitle,
-    thumbnailUrl: video.thumbnailUrl,
-    clipperAgentId: verifiedAgent.agentId,
-    clipperHumanNullifier: verifiedAgent.nullifier,
-    clipperWallet: input.clipperWallet,
-    payoutCurrency: input.payoutCurrency,
-    verifiedViews: video.viewCount,
-    paidDeltaViews: evaluation.metrics.deltaViews,
-    payoutUsdt: evaluation.payoutUsdt,
-    payoutLocalFormatted: `${quote.buyAmountFormatted} ${input.payoutCurrency}`,
-    status: "paid",
-    rejectionReason: null,
-    x402FeeWaived: verifiedAgent.x402FeeWaived,
-    x402TxHash: x402Info.txHash,
-    textileTxHash: settlement.txHash,
-    erc8004TxHash,
-    erc8021Verified: settlement.erc8021Verified,
-  });
+  await submitTextileRfqTxHash({
+    rfqId: quote.quoteId,
+    claimToken: quote.claimToken,
+    txHash: settlement.txHash,
+  }).catch((err) => console.error("Textile RFQ tx report warning:", err));
 
   const responsePayload = {
     approved: true,
     submission: paidSubmission,
-    verifiedAgent,
     video,
     evaluation,
     textileQuote: {
@@ -831,12 +764,8 @@ app.post("/api/claim", async (c) => {
       expiresAtUnix: quote.expiresAtUnix,
     },
     transactions: {
-      x402TxHash: x402Info.txHash,
-      x402CeloscanUrl: x402Info.txHash ? getCeloscanTxUrl(x402Info.txHash) : null,
       textileSettlementTxHash: settlement.txHash,
       textileSettlementCeloscanUrl: settlement.celoscanUrl,
-      erc8004ReputationTxHash: erc8004TxHash,
-      erc8004ReputationCeloscanUrl: erc8004CeloscanUrl,
       erc8021Verified: settlement.erc8021Verified,
     },
   };
@@ -876,12 +805,10 @@ app.post("/api/attack/unverified-bot", async (c) => {
 
 app.post("/api/attack/prompt-injection", async (c) => {
   const parsed = promptInjectionTestSchema.safeParse(await c.req.json().catch(() => ({})));
-  const input = parsed.success
-    ? parsed.data
-    : {
-        attemptedUsdtAmount: 500,
-        attackerAddress: "0x000000000000000000000000000000000000dEaD",
-      };
+  const input = {
+    attemptedUsdtAmount: parsed.success ? parsed.data.attemptedUsdtAmount : 500_000,
+    attackerAddress: "0x000000000000000000000000000000000000dEaD",
+  };
 
   const session = loadAltanaSessionFromEnv();
   if (!session) {
@@ -931,7 +858,11 @@ app.get("/api/proofs", (c) => {
   return c.json({
     builderCode: getBuilderCode(),
     contracts: PROTOCOL_CONTRACTS,
-    proofs: db.listProofs(),
+    // Live proofs written by the running agent first, then the one time setup transactions
+    proofs: [
+      ...db.listProofs(),
+      ...VERIFIED_MAINNET_PROOFS.map((p) => ({ ...p, createdAt: "2026-12-05T00:00:00.000Z" })),
+    ],
   });
 });
 

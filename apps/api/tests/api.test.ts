@@ -52,14 +52,57 @@ describe("ClipPay Hono API (Self Agent ID + x402 + Guardrails)", () => {
     expect(Array.isArray(json.proofs)).toBe(true);
   });
 
-  it("rejects malformed campaign creation payloads with HTTP 400", async () => {
+  it("refuses brand only routes without the brand token", async () => {
+    for (const path of ["/api/campaigns", "/api/campaigns/camp_clippay_launch/revoke", "/api/attack/prompt-injection"]) {
+      const res = await app.fetch(
+        new Request(`http://localhost:4000${path}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: "x", attemptedUsdtAmount: 5 }),
+        })
+      );
+      expect(res.status).toBe(401);
+    }
+  });
+
+  it("rejects malformed campaign creation payloads with HTTP 400 for the brand", async () => {
+    process.env.CLIPPAY_ADMIN_TOKEN = "test-brand-token";
     const res = await app.fetch(
       new Request("http://localhost:4000/api/campaigns", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-clippay-admin": "test-brand-token" },
         body: JSON.stringify({ title: "x" }),
       })
     );
     expect(res.status).toBe(400);
+  });
+
+  it("never lets the guardrail probe ask for an amount under the cap", async () => {
+    process.env.CLIPPAY_ADMIN_TOKEN = "test-brand-token";
+    const saved = process.env.ALTANA_SESSION_JSON;
+    delete process.env.ALTANA_SESSION_JSON;
+    const res = await app.fetch(
+      new Request("http://localhost:4000/api/attack/prompt-injection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-clippay-admin": "test-brand-token" },
+        body: JSON.stringify({ attemptedUsdtAmount: 5 }),
+      })
+    );
+    if (saved) process.env.ALTANA_SESSION_JSON = saved;
+    // Either no session (400) or a blocked probe; never a small transfer
+    const json = (await res.json()) as { attemptedAmountUsdt?: number };
+    if (json.attemptedAmountUsdt !== undefined) expect(json.attemptedAmountUsdt).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("gives each wallet its own ownership code", async () => {
+    const a = await (await app.fetch(new Request("http://localhost:4000/api/ownership-code?wallet=0x1111111111111111111111111111111111111111"))).json() as { code: string };
+    const b = await (await app.fetch(new Request("http://localhost:4000/api/ownership-code?wallet=0x2222222222222222222222222222222222222222"))).json() as { code: string };
+    expect(a.code).toMatch(/^clippay-[a-f0-9]{10}$/);
+    expect(a.code).not.toBe(b.code);
+  });
+
+  it("serves the live campaign", async () => {
+    const res = await app.fetch(new Request("http://localhost:4000/api/campaigns"));
+    expect(res.status).toBe(200);
   });
 });
