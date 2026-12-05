@@ -520,8 +520,7 @@ app.post("/api/claim", async (c) => {
   }
 
   const clipperSelfAgent = createClipperSelfAgent();
-  const port = Number(process.env.API_PORT || 4000);
-  const verifyUrl = `http://127.0.0.1:${port}/api/verify-clip`;
+  const verifyUrl = new URL("/api/verify-clip", c.req.url).toString();
   const rawPayload = JSON.stringify(input);
 
   // Step 1 & 2: Sign request with Self Agent ID and transparently satisfy x402 via Altana Session Wallet
@@ -538,6 +537,7 @@ app.post("/api/claim", async (c) => {
       body: rawPayload,
     },
     refreshHeaders: () => clipperSelfAgent.signRequest("POST", verifyUrl, rawPayload),
+    fetchImpl: (inputUrl, init) => Promise.resolve(app.fetch(new Request(inputUrl, init))),
   });
 
   const verifyJson = (await verifyRes.json().catch(() => ({}))) as Record<string, unknown>;
@@ -742,17 +742,19 @@ app.post("/api/claim", async (c) => {
 // Adversarial Guardrail Lab Endpoints (Live Proofs for Judges)
 // -----------------------------------------------------------------------------
 app.post("/api/attack/unverified-bot", async (c) => {
-  const port = Number(process.env.API_PORT || 4000);
-  const res = await fetch(`http://127.0.0.1:${port}/api/verify-clip`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      campaignId: "attack_probe",
-      videoUrl: "https://www.youtube.com/shorts/dQw4w9WgXcQ",
-      clipperWallet: "0x000000000000000000000000000000000000dEaD",
-      payoutCurrency: "cNGN",
-    }),
-  });
+  const verifyUrl = new URL("/api/verify-clip", c.req.url).toString();
+  const res = await app.fetch(
+    new Request(verifyUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        campaignId: "attack_probe",
+        videoUrl: "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+        clipperWallet: "0x000000000000000000000000000000000000dEaD",
+        payoutCurrency: "cNGN",
+      }),
+    })
+  );
   const body = await res.json().catch(() => ({}));
   return c.json({
     attack: "unverified_bot_submission",
@@ -824,7 +826,12 @@ app.get("/api/proofs", (c) => {
 });
 
 const port = Number(process.env.API_PORT || 4000);
-if (process.env.VITEST !== "true" && process.env.CLIPPAY_EMBEDDED_API !== "true") {
+if (
+  process.env.VITEST !== "true" &&
+  process.env.CLIPPAY_EMBEDDED_API !== "true" &&
+  process.env.VERCEL !== "1" &&
+  !process.env.NEXT_RUNTIME
+) {
   serve({ fetch: app.fetch, port }, (info) => {
     console.log(
       `ClipPay API listening on http://localhost:${info.port} (Celo Mainnet ${CELO_MAINNET_CHAIN_ID})`

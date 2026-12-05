@@ -223,8 +223,11 @@ export async function fetchWithAltanaSessionX402(params: {
   url: string;
   init?: RequestInit;
   refreshHeaders?: () => Promise<Record<string, string>>;
+  fetchImpl?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 }): Promise<Response> {
-  if (!params.refreshHeaders) {
+  const doFetch = params.fetchImpl ?? fetch;
+
+  if (!params.refreshHeaders && !params.fetchImpl) {
     const client = createAltanaCeloClient();
     return client.fetchWithX402({
       session: params.session,
@@ -236,7 +239,7 @@ export async function fetchWithAltanaSessionX402(params: {
     });
   }
 
-  const firstRes = await fetch(params.url, params.init);
+  const firstRes = await doFetch(params.url, params.init);
   if (firstRes.status !== 402) {
     return firstRes;
   }
@@ -271,7 +274,7 @@ export async function fetchWithAltanaSessionX402(params: {
 
   // Brief tick ensures strict monotonic timestamp for SelfAgentVerifier replay cache
   await new Promise((r) => setTimeout(r, 10));
-  const freshAuthHeaders = await params.refreshHeaders();
+  const freshAuthHeaders = params.refreshHeaders ? await params.refreshHeaders() : {};
 
   const retryHeaders = new Headers(params.init?.headers);
   for (const [k, v] of Object.entries(freshAuthHeaders)) {
@@ -280,7 +283,7 @@ export async function fetchWithAltanaSessionX402(params: {
   retryHeaders.set("X-PAYMENT", header);
   retryHeaders.set("PAYMENT-SIGNATURE", header);
 
-  return fetch(params.url, {
+  return doFetch(params.url, {
     ...params.init,
     headers: retryHeaders,
   });

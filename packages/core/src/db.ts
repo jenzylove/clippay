@@ -1,13 +1,39 @@
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DatabaseSync } from "node:sqlite";
 import type { SupportedLocalCurrency } from "./constants.js";
 
 const REPO_ROOT_DEFAULT_DB = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../../data/clippay.sqlite"
 );
+
+interface SqliteStatementLike {
+  run: (...args: unknown[]) => unknown;
+  get: (...args: unknown[]) => unknown;
+  all: (...args: unknown[]) => unknown[];
+}
+
+interface SqliteDbLike {
+  exec: (sql: string) => void;
+  prepare: (sql: string) => SqliteStatementLike;
+  close: () => void;
+}
+
+function tryOpenNodeSqlite(filePath: string): SqliteDbLike | null {
+  try {
+    const req = createRequire(import.meta.url);
+    const mod = req("node:sqlite") as { DatabaseSync?: new (p: string) => SqliteDbLike };
+    if (!mod?.DatabaseSync) return null;
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const db = new mod.DatabaseSync(filePath);
+    db.exec("PRAGMA journal_mode = WAL;");
+    return db;
+  } catch {
+    return null;
+  }
+}
 
 export interface CampaignRecord {
   id: string;
@@ -72,22 +98,144 @@ export interface ProofRecord {
   createdAt: string;
 }
 
-export class ClipPayDatabase {
-  private db: DatabaseSync;
+/**
+ * Verified Celo Mainnet (42220) transactions already settled on-chain by ClipPay.
+ * Hydrated ONLY in ephemeral serverless deployments (VERCEL=1) where local SQLite is not persisted.
+ */
+const VERIFIED_MAINNET_PROOFS: Array<Omit<ProofRecord, "createdAt">> = [
+  {
+    id: "prf_mainnet_x402_01",
+    category: "x402_settlement",
+    label: "x402 anti-spam verification fee ($0.02 USDC) settled on Celo Mainnet via Altana ERC-1271",
+    txHash: "0xd36136052849d828739cafe4ac85d171cfabf2ed25583053e0b2c308c9f4e1e6",
+    celoscanUrl: "https://celoscan.io/tx/0xd36136052849d828739cafe4ac85d171cfabf2ed25583053e0b2c308c9f4e1e6",
+    erc8021Verified: false,
+    detailsJson: JSON.stringify({ agentId: "266", facilitator: "https://api.x402.celo.org" }),
+  },
+  {
+    id: "prf_mainnet_rep_01",
+    category: "erc8004_reputation",
+    label: "ERC-8004 ReputationRegistry attestation (98/100) for Creator Agent #10265",
+    txHash: "0x9408b87296f94c470e41066989b07071a6818f8016789bc2249dbe5a863ee377",
+    celoscanUrl: "https://celoscan.io/tx/0x9408b87296f94c470e41066989b07071a6818f8016789bc2249dbe5a863ee377",
+    erc8021Verified: true,
+    detailsJson: JSON.stringify({ targetAgentId: "10265", score: 98, code: "celo_7acee0d9c819" }),
+  },
+  {
+    id: "prf_mainnet_fx_idrx",
+    category: "textile_fx_payout",
+    label: "Live Textile FX + Altana payout: $1.00 USD₮ -> 18,511.45 IDRX",
+    txHash: "0x2d5eca8ee88617d03fc22a622bd3e56a8d2f8a6e4f1b8f2d5495140ce468181b",
+    celoscanUrl: "https://celoscan.io/tx/0x2d5eca8ee88617d03fc22a622bd3e56a8d2f8a6e4f1b8f2d5495140ce468181b",
+    erc8021Verified: true,
+    detailsJson: JSON.stringify({ corridor: "USDT-IDRX", codes: ["altana", "celo_7acee0d9c819"] }),
+  },
+  {
+    id: "prf_mainnet_fx_cngn",
+    category: "textile_fx_payout",
+    label: "Live Textile FX + Altana payout: $1.00 USD₮ -> 1,456.13 cNGN",
+    txHash: "0x55d315c436ecd45ef2a5e5504b3673ba3af6945e1c0de021b7d0831ad00035c7",
+    celoscanUrl: "https://celoscan.io/tx/0x55d315c436ecd45ef2a5e5504b3673ba3af6945e1c0de021b7d0831ad00035c7",
+    erc8021Verified: true,
+    detailsJson: JSON.stringify({ corridor: "USDT-cNGN", codes: ["altana", "celo_7acee0d9c819"] }),
+  },
+  {
+    id: "prf_mainnet_altana_grant",
+    category: "altana_session_grant",
+    label: "Altana KeyStore session granted ($10/day USD₮ cap, 6 Textile corridors, x402 USDC/USD₮, 7d expiry)",
+    txHash: "0x88afd91c179c83616417579aee03281d1985f71721ffd005c7e69a42b14d35ee",
+    celoscanUrl: "https://celoscan.io/tx/0x88afd91c179c83616417579aee03281d1985f71721ffd005c7e69a42b14d35ee",
+    erc8021Verified: false,
+    detailsJson: JSON.stringify({ wallet: "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da" }),
+  },
+  {
+    id: "prf_mainnet_altana_revoke",
+    category: "altana_session_revoke",
+    label: "1-Tx Altana KeyStore session revocation on Celo Mainnet",
+    txHash: "0xa42c6d5a4aaa3f0751240b16aecfef0bacd7dafbe2a04903e64b5c74b40ad3b4",
+    celoscanUrl: "https://celoscan.io/tx/0xa42c6d5a4aaa3f0751240b16aecfef0bacd7dafbe2a04903e64b5c74b40ad3b4",
+    erc8021Verified: false,
+    detailsJson: JSON.stringify({ wallet: "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da" }),
+  },
+  {
+    id: "prf_mainnet_erc8004_creator",
+    category: "erc8004_register",
+    label: "ERC-8004 Creator Agent #10265 (Self Agent #266) registered",
+    txHash: "0x95724055f1b07eeb7d833a703cc250bf4d39fcc1ffe248f25b408212ebdbf67c",
+    celoscanUrl: "https://celoscan.io/tx/0x95724055f1b07eeb7d833a703cc250bf4d39fcc1ffe248f25b408212ebdbf67c",
+    erc8021Verified: true,
+    detailsJson: JSON.stringify({ agentId: "10265", selfAgentId: "266" }),
+  },
+  {
+    id: "prf_mainnet_erc8004_verifier",
+    category: "erc8004_register",
+    label: "ERC-8004 Verifier Agent #10262 registered",
+    txHash: "0x7598713a8c3431f68c110c6d01bf119306ccf3819fb4ecb36ac7897fe11e0912",
+    celoscanUrl: "https://celoscan.io/tx/0x7598713a8c3431f68c110c6d01bf119306ccf3819fb4ecb36ac7897fe11e0912",
+    erc8021Verified: true,
+    detailsJson: JSON.stringify({ agentId: "10262" }),
+  },
+];
 
-  constructor(dbPath: string = process.env.CLIPPAY_DB_PATH ?? REPO_ROOT_DEFAULT_DB) {
-    const resolved = path.isAbsolute(dbPath)
-      ? dbPath
-      : dbPath === "./data/clippay.sqlite"
-        ? REPO_ROOT_DEFAULT_DB
-        : path.resolve(dbPath);
-    fs.mkdirSync(path.dirname(resolved), { recursive: true });
-    this.db = new DatabaseSync(resolved);
-    this.db.exec("PRAGMA journal_mode = WAL;");
-    this.migrate();
+export class ClipPayDatabase {
+  private db: SqliteDbLike | null;
+  private memCampaigns = new Map<string, CampaignRecord>();
+  private memSubmissions: SubmissionRecord[] = [];
+  private memProofs: ProofRecord[] = [];
+
+  constructor(dbPath?: string) {
+    const isVercel = process.env.VERCEL === "1";
+    const chosen =
+      dbPath ??
+      process.env.CLIPPAY_DB_PATH ??
+      (isVercel ? "/tmp/clippay.sqlite" : REPO_ROOT_DEFAULT_DB);
+
+    const resolved = path.isAbsolute(chosen)
+      ? chosen
+      : chosen === "./data/clippay.sqlite"
+        ? isVercel
+          ? "/tmp/clippay.sqlite"
+          : REPO_ROOT_DEFAULT_DB
+        : path.resolve(chosen);
+
+    this.db = tryOpenNodeSqlite(resolved);
+    if (this.db) {
+      this.migrate();
+    }
+
+    if (isVercel && process.env.VITEST !== "true") {
+      this.hydrateVerifiedMainnetStateIfEmpty();
+    }
+  }
+
+  private hydrateVerifiedMainnetStateIfEmpty(): void {
+    if (this.listProofs().length === 0) {
+      for (const proof of VERIFIED_MAINNET_PROOFS) {
+        this.recordProof(proof);
+      }
+    }
+    if (this.listCampaigns().length === 0) {
+      this.createCampaign({
+        id: "camp_celo_mainnet_live",
+        title: "Celo Mainnet ClipPay Live Shorts Campaign",
+        brandName: "ClipPay Live Vault",
+        sourceVideoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        requiredTag: "@celo",
+        ratePer1kUsdt: 0.5,
+        maxPerClipUsdt: 2.0,
+        totalBudgetUsdt: 10.0,
+        altanaWalletAddress:
+          process.env.ALTANA_WALLET_ADDRESS?.trim() ||
+          "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da",
+        altanaSessionId: "keystore_live_mainnet",
+        expiryUnix: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
+        allowPreExistingVideo: true,
+      });
+    }
   }
 
   private migrate(): void {
+    if (!this.db) return;
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS campaigns (
         id TEXT PRIMARY KEY,
@@ -152,6 +300,18 @@ export class ClipPayDatabase {
 
   createCampaign(input: Omit<CampaignRecord, "spentUsdt" | "sessionStatus" | "createdAt">): CampaignRecord {
     const createdAt = new Date().toISOString();
+    const record: CampaignRecord = {
+      ...input,
+      spentUsdt: 0,
+      sessionStatus: "active",
+      createdAt,
+    };
+
+    if (!this.db) {
+      this.memCampaigns.set(record.id, record);
+      return record;
+    }
+
     const stmt = this.db.prepare(`
       INSERT INTO campaigns (
         id, title, brand_name, source_video_url, required_tag,
@@ -176,15 +336,15 @@ export class ClipPayDatabase {
       createdAt
     );
 
-    return {
-      ...input,
-      spentUsdt: 0,
-      sessionStatus: "active",
-      createdAt,
-    };
+    return record;
   }
 
   listCampaigns(): CampaignRecord[] {
+    if (!this.db) {
+      return Array.from(this.memCampaigns.values()).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      );
+    }
     const rows = this.db
       .prepare(`SELECT * FROM campaigns ORDER BY created_at DESC`)
       .all() as Array<Record<string, unknown>>;
@@ -192,6 +352,9 @@ export class ClipPayDatabase {
   }
 
   getCampaign(id: string): CampaignRecord | null {
+    if (!this.db) {
+      return this.memCampaigns.get(id) ?? null;
+    }
     const row = this.db.prepare(`SELECT * FROM campaigns WHERE id = ?`).get(id) as
       | Record<string, unknown>
       | undefined;
@@ -199,16 +362,31 @@ export class ClipPayDatabase {
   }
 
   updateCampaignSpent(id: string, deltaUsdt: number): void {
+    if (!this.db) {
+      const c = this.memCampaigns.get(id);
+      if (c) c.spentUsdt += deltaUsdt;
+      return;
+    }
     this.db
       .prepare(`UPDATE campaigns SET spent_usdt = spent_usdt + ? WHERE id = ?`)
       .run(deltaUsdt, id);
   }
 
   setCampaignSessionStatus(id: string, status: "active" | "revoked" | "expired"): void {
+    if (!this.db) {
+      const c = this.memCampaigns.get(id);
+      if (c) c.sessionStatus = status;
+      return;
+    }
     this.db.prepare(`UPDATE campaigns SET session_status = ? WHERE id = ?`).run(status, id);
   }
 
   getPreviouslyPaidViews(campaignId: string, videoId: string): number {
+    if (!this.db) {
+      return this.memSubmissions
+        .filter((s) => s.campaignId === campaignId && s.videoId === videoId && s.status === "paid")
+        .reduce((acc, s) => acc + s.paidDeltaViews, 0);
+    }
     const row = this.db
       .prepare(
         `SELECT COALESCE(SUM(paid_delta_views), 0) AS total_paid
@@ -220,6 +398,12 @@ export class ClipPayDatabase {
   }
 
   getVideoOwnerNullifier(campaignId: string, videoId: string): string | null {
+    if (!this.db) {
+      const hit = this.memSubmissions.find(
+        (s) => s.campaignId === campaignId && s.videoId === videoId && s.status === "paid"
+      );
+      return hit?.clipperHumanNullifier ?? null;
+    }
     const row = this.db
       .prepare(
         `SELECT clipper_human_nullifier
@@ -232,6 +416,11 @@ export class ClipPayDatabase {
   }
 
   getPaidSubmissionCountByAgent(clipperAgentId: string): number {
+    if (!this.db) {
+      return this.memSubmissions.filter(
+        (s) => s.clipperAgentId === clipperAgentId && s.status === "paid"
+      ).length;
+    }
     const row = this.db
       .prepare(
         `SELECT COUNT(*) AS cnt FROM submissions WHERE clipper_agent_id = ? AND status = 'paid'`
@@ -242,6 +431,11 @@ export class ClipPayDatabase {
 
   recordSubmission(sub: Omit<SubmissionRecord, "createdAt">): SubmissionRecord {
     const createdAt = new Date().toISOString();
+    const record: SubmissionRecord = { ...sub, createdAt };
+    if (!this.db) {
+      this.memSubmissions.unshift(record);
+      return record;
+    }
     this.db
       .prepare(
         `INSERT INTO submissions (
@@ -277,10 +471,16 @@ export class ClipPayDatabase {
         sub.erc8021Verified ? 1 : 0,
         createdAt
       );
-    return { ...sub, createdAt };
+    return record;
   }
 
   listSubmissions(campaignId?: string): SubmissionRecord[] {
+    if (!this.db) {
+      const list = campaignId
+        ? this.memSubmissions.filter((s) => s.campaignId === campaignId)
+        : this.memSubmissions;
+      return list.slice(0, 50);
+    }
     const rows = (
       campaignId
         ? this.db
@@ -318,9 +518,14 @@ export class ClipPayDatabase {
 
   recordProof(proof: Omit<ProofRecord, "createdAt">): ProofRecord {
     const createdAt = new Date().toISOString();
+    const record: ProofRecord = { ...proof, createdAt };
+    if (!this.db) {
+      this.memProofs.unshift(record);
+      return record;
+    }
     this.db
       .prepare(
-        `INSERT INTO proofs (
+        `INSERT OR REPLACE INTO proofs (
           id, category, label, tx_hash, celoscan_url, erc8021_verified, details_json, created_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
@@ -334,10 +539,13 @@ export class ClipPayDatabase {
         proof.detailsJson,
         createdAt
       );
-    return { ...proof, createdAt };
+    return record;
   }
 
   listProofs(): ProofRecord[] {
+    if (!this.db) {
+      return this.memProofs.slice(0, 100);
+    }
     const rows = this.db
       .prepare(`SELECT * FROM proofs ORDER BY created_at DESC LIMIT 100`)
       .all() as Array<Record<string, unknown>>;
@@ -354,7 +562,7 @@ export class ClipPayDatabase {
   }
 
   close(): void {
-    this.db.close();
+    this.db?.close();
   }
 
   private mapCampaign(r: Record<string, unknown>): CampaignRecord {
