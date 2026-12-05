@@ -54,6 +54,7 @@ export interface CampaignRecord {
   expiryUnix: number;
   allowPreExistingVideo: boolean;
   createdAt: string;
+  postBonusUsdt?: number;
 }
 
 export interface SubmissionRecord {
@@ -105,29 +106,20 @@ export interface ProofRecord {
  * Verified Celo Mainnet (42220) transactions already settled on-chain by ClipPay.
  * Hydrated ONLY in ephemeral serverless deployments (VERCEL=1) where local SQLite is not persisted.
  */
-const VERIFIED_MAINNET_PROOFS: Array<Omit<ProofRecord, "createdAt">> = [
+export const VERIFIED_MAINNET_PROOFS: Array<Omit<ProofRecord, "createdAt">> = [
   {
     id: "prf_mainnet_x402_01",
     category: "x402_settlement",
-    label: "x402 anti-spam verification fee ($0.02 USDC) settled on Celo Mainnet via Altana ERC-1271",
+    label: "Setup test: x402 payment ($0.02 USDC) from the vault to our own fee wallet",
     txHash: "0xd36136052849d828739cafe4ac85d171cfabf2ed25583053e0b2c308c9f4e1e6",
     celoscanUrl: "https://celoscan.io/tx/0xd36136052849d828739cafe4ac85d171cfabf2ed25583053e0b2c308c9f4e1e6",
     erc8021Verified: false,
     detailsJson: JSON.stringify({ agentId: "266", facilitator: "https://api.x402.celo.org" }),
   },
   {
-    id: "prf_mainnet_rep_01",
-    category: "erc8004_reputation",
-    label: "ERC-8004 ReputationRegistry attestation (98/100) for Creator Agent #10265",
-    txHash: "0x9408b87296f94c470e41066989b07071a6818f8016789bc2249dbe5a863ee377",
-    celoscanUrl: "https://celoscan.io/tx/0x9408b87296f94c470e41066989b07071a6818f8016789bc2249dbe5a863ee377",
-    erc8021Verified: true,
-    detailsJson: JSON.stringify({ targetAgentId: "10265", score: 98, code: "celo_7acee0d9c819" }),
-  },
-  {
     id: "prf_mainnet_fx_idrx",
     category: "textile_fx_payout",
-    label: "Live Textile FX + Altana payout: $1.00 USD₮ -> 18,511.45 IDRX",
+    label: "Setup test: $1.00 USD₮ swapped to 18,511.45 IDRX and sent to our own wallet",
     txHash: "0x2d5eca8ee88617d03fc22a622bd3e56a8d2f8a6e4f1b8f2d5495140ce468181b",
     celoscanUrl: "https://celoscan.io/tx/0x2d5eca8ee88617d03fc22a622bd3e56a8d2f8a6e4f1b8f2d5495140ce468181b",
     erc8021Verified: true,
@@ -136,7 +128,7 @@ const VERIFIED_MAINNET_PROOFS: Array<Omit<ProofRecord, "createdAt">> = [
   {
     id: "prf_mainnet_fx_cngn",
     category: "textile_fx_payout",
-    label: "Live Textile FX + Altana payout: $1.00 USD₮ -> 1,456.13 cNGN",
+    label: "Setup test: $1.00 USD₮ swapped to 1,456.13 cNGN and sent to our own wallet",
     txHash: "0x55d315c436ecd45ef2a5e5504b3673ba3af6945e1c0de021b7d0831ad00035c7",
     celoscanUrl: "https://celoscan.io/tx/0x55d315c436ecd45ef2a5e5504b3673ba3af6945e1c0de021b7d0831ad00035c7",
     erc8021Verified: true,
@@ -145,7 +137,7 @@ const VERIFIED_MAINNET_PROOFS: Array<Omit<ProofRecord, "createdAt">> = [
   {
     id: "prf_mainnet_altana_grant",
     category: "altana_session_grant",
-    label: "Altana KeyStore session granted ($10/day USD₮ cap, 6 Textile corridors, x402 USDC/USD₮, 7d expiry)",
+    label: "Altana session key granted: $10 a day USD₮ cap, allowlist of 6 corridors, 7 day expiry",
     txHash: "0x88afd91c179c83616417579aee03281d1985f71721ffd005c7e69a42b14d35ee",
     celoscanUrl: "https://celoscan.io/tx/0x88afd91c179c83616417579aee03281d1985f71721ffd005c7e69a42b14d35ee",
     erc8021Verified: false,
@@ -154,7 +146,7 @@ const VERIFIED_MAINNET_PROOFS: Array<Omit<ProofRecord, "createdAt">> = [
   {
     id: "prf_mainnet_altana_revoke",
     category: "altana_session_revoke",
-    label: "1-Tx Altana KeyStore session revocation on Celo Mainnet",
+    label: "Altana revoke of an earlier, unused session key",
     txHash: "0xa42c6d5a4aaa3f0751240b16aecfef0bacd7dafbe2a04903e64b5c74b40ad3b4",
     celoscanUrl: "https://celoscan.io/tx/0xa42c6d5a4aaa3f0751240b16aecfef0bacd7dafbe2a04903e64b5c74b40ad3b4",
     erc8021Verified: false,
@@ -163,7 +155,7 @@ const VERIFIED_MAINNET_PROOFS: Array<Omit<ProofRecord, "createdAt">> = [
   {
     id: "prf_mainnet_erc8004_creator",
     category: "erc8004_register",
-    label: "ERC-8004 Creator Agent #10265 (Self Agent #266) registered",
+    label: "ERC-8004 agent #10265 registered (team key, Self agent #266)",
     txHash: "0x95724055f1b07eeb7d833a703cc250bf4d39fcc1ffe248f25b408212ebdbf67c",
     celoscanUrl: "https://celoscan.io/tx/0x95724055f1b07eeb7d833a703cc250bf4d39fcc1ffe248f25b408212ebdbf67c",
     erc8021Verified: true,
@@ -172,7 +164,7 @@ const VERIFIED_MAINNET_PROOFS: Array<Omit<ProofRecord, "createdAt">> = [
   {
     id: "prf_mainnet_erc8004_verifier",
     category: "erc8004_register",
-    label: "ERC-8004 Verifier Agent #10262 registered",
+    label: "ERC-8004 verifier agent #10262 registered",
     txHash: "0x7598713a8c3431f68c110c6d01bf119306ccf3819fb4ecb36ac7897fe11e0912",
     celoscanUrl: "https://celoscan.io/tx/0x7598713a8c3431f68c110c6d01bf119306ccf3819fb4ecb36ac7897fe11e0912",
     erc8021Verified: true,
@@ -180,14 +172,42 @@ const VERIFIED_MAINNET_PROOFS: Array<Omit<ProofRecord, "createdAt">> = [
   },
 ];
 
+/**
+ * The one live campaign ClipPay runs on mainnet. Funded by the ClipPay vault, paid to outside clippers.
+ */
+export const LIVE_CAMPAIGN_SEED = {
+  id: "camp_clippay_launch",
+  title: "Make a Short about paying people on Celo",
+  brandName: "ClipPay",
+  sourceVideoUrl: "https://clippay-jet.vercel.app",
+  requiredTag: "@celo",
+  ratePer1kUsdt: 2,
+  postBonusUsdt: 1,
+  maxPerClipUsdt: 3,
+  totalBudgetUsdt: 10,
+  allowPreExistingVideo: false,
+  createdAt: "2026-12-05T23:00:00.000Z",
+  expiryUnix: Math.floor(Date.parse("2026-12-19T23:00:00.000Z") / 1000),
+} as const;
+
+export interface LedgerState {
+  campaigns: CampaignRecord[];
+  submissions: SubmissionRecord[];
+  proofs: ProofRecord[];
+}
+
 export class ClipPayDatabase {
   private db: SqliteDbLike | null;
   private memCampaigns = new Map<string, CampaignRecord>();
   private memSubmissions: SubmissionRecord[] = [];
   private memProofs: ProofRecord[] = [];
 
-  constructor(dbPath?: string) {
+  constructor(dbPath?: string, options: { memoryOnly?: boolean } = {}) {
     const isVercel = process.env.VERCEL === "1";
+    if (options.memoryOnly) {
+      this.db = null;
+      return;
+    }
     const localDefault = resolveDefaultLocalDbPath();
     const chosen =
       dbPath ??
@@ -213,29 +233,60 @@ export class ClipPayDatabase {
   }
 
   private hydrateVerifiedMainnetStateIfEmpty(): void {
-    if (this.listProofs().length === 0) {
-      for (const proof of VERIFIED_MAINNET_PROOFS) {
-        this.recordProof(proof);
-      }
-    }
-    if (this.listCampaigns().length === 0) {
-      this.createCampaign({
-        id: "camp_celo_mainnet_live",
-        title: "Celo Mainnet ClipPay Live Shorts Campaign",
-        brandName: "ClipPay Live Vault",
-        sourceVideoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        requiredTag: "@celo",
-        ratePer1kUsdt: 0.5,
-        maxPerClipUsdt: 2.0,
-        totalBudgetUsdt: 10.0,
-        altanaWalletAddress:
-          process.env.ALTANA_WALLET_ADDRESS?.trim() ||
-          "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da",
-        altanaSessionId: "keystore_live_mainnet",
-        expiryUnix: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
-        allowPreExistingVideo: true,
-      });
-    }
+    this.ensureLiveCampaign();
+  }
+
+  /** Creates the live campaign once if the ledger does not have it yet. */
+  ensureLiveCampaign(): void {
+    if (this.getCampaign(LIVE_CAMPAIGN_SEED.id)) return;
+    const created = this.createCampaign({
+      id: LIVE_CAMPAIGN_SEED.id,
+      title: LIVE_CAMPAIGN_SEED.title,
+      brandName: LIVE_CAMPAIGN_SEED.brandName,
+      sourceVideoUrl: LIVE_CAMPAIGN_SEED.sourceVideoUrl,
+      requiredTag: LIVE_CAMPAIGN_SEED.requiredTag,
+      ratePer1kUsdt: LIVE_CAMPAIGN_SEED.ratePer1kUsdt,
+      maxPerClipUsdt: LIVE_CAMPAIGN_SEED.maxPerClipUsdt,
+      totalBudgetUsdt: LIVE_CAMPAIGN_SEED.totalBudgetUsdt,
+      postBonusUsdt: LIVE_CAMPAIGN_SEED.postBonusUsdt,
+      altanaWalletAddress:
+        process.env.ALTANA_WALLET_ADDRESS?.trim() || "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da",
+      altanaSessionId: "env_session",
+      expiryUnix: LIVE_CAMPAIGN_SEED.expiryUnix,
+      allowPreExistingVideo: LIVE_CAMPAIGN_SEED.allowPreExistingVideo,
+    });
+    created.createdAt = LIVE_CAMPAIGN_SEED.createdAt;
+    if (!this.db) this.memCampaigns.set(created.id, created);
+  }
+
+  /** Snapshot of the in memory ledger, for durable storage between serverless runs. */
+  exportState(): LedgerState {
+    return {
+      campaigns: Array.from(this.memCampaigns.values()),
+      submissions: this.memSubmissions.slice(),
+      proofs: this.memProofs.slice(),
+    };
+  }
+
+  importState(state: LedgerState | null): void {
+    this.memCampaigns = new Map((state?.campaigns ?? []).map((c) => [c.id, c]));
+    this.memSubmissions = (state?.submissions ?? []).slice();
+    this.memProofs = (state?.proofs ?? []).slice();
+    this.ensureLiveCampaign();
+  }
+
+  /** Wallet that owns a video in a campaign: the first wallet that was paid for it. */
+  getVideoOwnerWallet(campaignId: string, videoId: string): string | null {
+    const hit = this.listSubmissions(campaignId).find(
+      (s) => s.videoId === videoId && s.status === "paid"
+    );
+    return hit?.clipperWallet ?? null;
+  }
+
+  getPreviouslyPaidUsdt(campaignId: string, videoId: string): number {
+    return this.listSubmissions(campaignId)
+      .filter((s) => s.videoId === videoId && s.status === "paid")
+      .reduce((acc, s) => acc + s.payoutUsdt, 0);
   }
 
   private migrate(): void {
@@ -480,10 +531,9 @@ export class ClipPayDatabase {
 
   listSubmissions(campaignId?: string): SubmissionRecord[] {
     if (!this.db) {
-      const list = campaignId
+      return campaignId
         ? this.memSubmissions.filter((s) => s.campaignId === campaignId)
-        : this.memSubmissions;
-      return list.slice(0, 50);
+        : this.memSubmissions.slice(0, 50);
     }
     const rows = (
       campaignId

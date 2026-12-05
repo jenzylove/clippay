@@ -18,6 +18,7 @@
     "@altananetwork/sdk": "^1.2.0",
     "@celo/attribution-tags": "^0.7.0",
     "@selfxyz/agent-sdk": "^0.3.1",
+    "@vercel/blob": "^2.9.0",
     "@x402/core": "^2.33.0",
     "@x402/evm": "^2.33.0",
     "@x402/fetch": "^2.33.0",
