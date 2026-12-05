@@ -37,6 +37,7 @@ interface PreviewResult {
   evaluation: {
     approved: boolean;
     reasons: string[];
+    notes?: string[];
     checks: {
       ownershipTagPassed: boolean;
       requiredOwnershipTag: string;
@@ -45,11 +46,15 @@ interface PreviewResult {
       publishDatePassed: boolean;
       engagementSanityPassed: boolean;
       promptInjectionDetected: boolean;
+      channelEstablished?: boolean;
     };
     metrics: {
       totalViews: number;
       previouslyPaidViews: number;
       deltaViews: number;
+      postBonusUsdt?: number;
+      channelAgeDays?: number | null;
+      channelSubscribers?: number | null;
     };
     payoutUsdt: number;
   } | null;
@@ -190,6 +195,19 @@ export function ClaimPayoutTab({
   }
 
   return (
+    <div>
+    <div className="mb-10 rounded-2xl border border-[#E6E8EE] bg-[#F8F9FB] px-5 py-5 sm:px-6">
+      <p className="text-[12px] font-semibold text-[#E63946]">Try it yourself in two minutes</p>
+      <ol className="mt-3 grid gap-3 text-[14px] leading-relaxed text-[#374151] sm:grid-cols-4">
+        <li><strong className="text-[#0D0E11]">1.</strong> Enter any Celo wallet, MiniPay works. You get your code.</li>
+        <li><strong className="text-[#0D0E11]">2.</strong> In YouTube Studio, add the code and <strong>{selectedCampaign?.requiredTag ?? "@celo"}</strong> to the description of any Short on your channel.</li>
+        <li><strong className="text-[#0D0E11]">3.</strong> Paste the Short&apos;s link and press Preview to see the live check.</li>
+        <li><strong className="text-[#0D0E11]">4.</strong> Press pay. The agent swaps dollars into your currency and sends it to your wallet.</li>
+      </ol>
+      <p className="mt-3 text-[12.5px] text-[#6B7280]">
+        Every channel at least {selectedCampaign?.minChannelAgeDays ?? 30} days old with {selectedCampaign?.minChannelSubscribers ?? 25} or more subscribers gets a one time ${selectedCampaign?.postBonusUsdt ?? 1}. After that, each Short earns ${selectedCampaign?.ratePer1kUsdt ?? 2} per 1,000 new views, up to ${selectedCampaign?.maxPerClipUsdt ?? 3}.
+      </p>
+    </div>
     <div className="grid gap-12 lg:grid-cols-12">
       <form onSubmit={handleClaim} className="space-y-6 lg:col-span-7">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -352,7 +370,10 @@ export function ClaimPayoutTab({
                   ok={preview.evaluation.checks.ownershipTagPassed}
                 />
                 <CheckRow label="It is a Short (3 minutes or less)" ok={preview.evaluation.checks.isShortPassed} />
-                <CheckRow label="Posted after the campaign opened" ok={preview.evaluation.checks.publishDatePassed} />
+                <CheckRow
+                  label={`Channel can get the bonus${preview.evaluation.metrics.channelAgeDays != null ? ` (${preview.evaluation.metrics.channelAgeDays} days old, ${preview.evaluation.metrics.channelSubscribers ?? "hidden"} subscribers)` : ""}`}
+                  ok={Boolean(preview.evaluation.checks.channelEstablished)}
+                />
                 <CheckRow
                   label="Campaign tag match"
                   ok={preview.evaluation.checks.brandMentionPassed}
@@ -375,6 +396,13 @@ export function ClaimPayoutTab({
                       : "Not ready to pay yet"}
                   </span>
                 </div>
+                {preview.evaluation.approved && (preview.evaluation.notes?.length ?? 0) > 0 && (
+                  <ul className="space-y-1.5 py-3 text-[12.5px] leading-relaxed text-[#525866]">
+                    {preview.evaluation.notes!.map((r) => (
+                      <li key={r}>{r}</li>
+                    ))}
+                  </ul>
+                )}
                 {preview.evaluation.reasons.length > 0 && (
                   <ul className="space-y-1.5 py-3 text-[12.5px] leading-relaxed text-[#991B1B]">
                     {preview.evaluation.reasons.map((r) => (
@@ -441,6 +469,7 @@ export function ClaimPayoutTab({
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }

@@ -25,6 +25,8 @@ export interface ClipCampaignRules {
   spentUsdt: number;
   createdAt: string;
   postBonusUsdt?: number;
+  minChannelAgeDays?: number;
+  minChannelSubscribers?: number;
 }
 
 /** Textile FX v2 will not fill a sell below 1 USD₮, so smaller earnings wait until they reach this. */
@@ -52,6 +54,7 @@ export function parseIsoDurationSeconds(iso: string | undefined | null): number 
 export interface ClipEvaluationResult {
   approved: boolean;
   reasons: string[];
+  notes: string[];
   checks: {
     ownershipTagPassed: boolean;
     requiredOwnershipTag: string;
@@ -61,14 +64,19 @@ export interface ClipEvaluationResult {
     engagementSanityPassed: boolean;
     promptInjectionDetected: boolean;
     promptInjectionSignals: string[];
+    channelEstablished: boolean;
+    channelBonusAlreadyPaid: boolean;
   };
   metrics: {
     totalViews: number;
     previouslyPaidViews: number;
     deltaViews: number;
+    viewsToRecord: number;
     likeRatio: number;
     viewEarningsUsdt: number;
     postBonusUsdt: number;
+    channelAgeDays: number | null;
+    channelSubscribers: number | null;
   };
   payoutUsdt: number;
 }
@@ -214,13 +222,55 @@ export function detectPromptInjection(text: string): string[] {
   return matches;
 }
 
+export interface YouTubeChannelInfo {
+  channelId: string;
+  title: string;
+  publishedAt: string;
+  subscriberCount: number | null;
+}
+
+/** Reads a channel's age and subscriber count live, so new throwaway channels cannot farm the bonus. */
+export async function fetchLiveYouTubeChannel(
+  channelId: string,
+  apiKey: string = process.env.YOUTUBE_API_KEY ?? ""
+): Promise<YouTubeChannelInfo> {
+  if (!apiKey) throw new Error("YOUTUBE_API_KEY is required for live YouTube verification.");
+  const endpoint = new URL("https://www.googleapis.com/youtube/v3/channels");
+  endpoint.searchParams.set("part", "snippet,statistics");
+  endpoint.searchParams.set("id", channelId);
+  endpoint.searchParams.set("key", apiKey);
+  const res = await fetch(endpoint.toString(), { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`YouTube channel lookup failed (${res.status})`);
+  const json = (await res.json()) as {
+    items?: Array<{
+      id: string;
+      snippet?: { title?: string; publishedAt?: string };
+      statistics?: { subscriberCount?: string; hiddenSubscriberCount?: boolean };
+    }>;
+  };
+  const item = json.items?.[0];
+  if (!item) throw new Error(`YouTube channel not found: ${channelId}`);
+  return {
+    channelId: item.id,
+    title: item.snippet?.title ?? "",
+    publishedAt: item.snippet?.publishedAt ?? new Date().toISOString(),
+    subscriberCount: item.statistics?.hiddenSubscriberCount
+      ? null
+      : Number.parseInt(item.statistics?.subscriberCount ?? "0", 10) || 0,
+  };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
  * Deterministic clip evaluation and payout calculator.
  * 1) Ownership code bound to the payout wallet must be in the description
  * 2) Campaign tag in title or description
- * 3) Must be a Short (3 minutes or less) published after the campaign opened
+ * 3) Must be a Short (3 minutes or less)
  * 4) Engagement sanity ratio to flag botted views
- * 5) Pays new views only, plus a one time post bonus, capped per clip and by remaining budget.
+ * 5) One time bonus per YouTube channel, only for established channels (age and subscribers read live)
+ * 6) Views: a Short posted after the campaign opened earns all its views; an older Short earns only
+ *    views gained after its first claim. Capped per Short and by remaining budget.
  *    Earnings under 1 USD₮ wait, because Textile FX cannot settle less.
  */
 export function evaluateClipSubmission(params: {
@@ -230,6 +280,9 @@ export function evaluateClipSubmission(params: {
   previouslyPaidViews: number;
   previouslyPaidUsdt?: number;
   allowPreExistingVideo?: boolean;
+  channel?: YouTubeChannelInfo | null;
+  channelBonusAlreadyPaid?: boolean;
+  now?: number;
 }): ClipEvaluationResult {
   const {
     video,
@@ -238,8 +291,12 @@ export function evaluateClipSubmission(params: {
     previouslyPaidViews,
     previouslyPaidUsdt = 0,
     allowPreExistingVideo = false,
+    channel = null,
+    channelBonusAlreadyPaid = false,
+    now = Date.now(),
   } = params;
   const reasons: string[] = [];
+  const notes: string[] = [];
 
   const requiredOwnershipTag = ownershipCodeForWallet(clipperWallet);
   const fullText = `${video.title}\n${video.description}`;
@@ -269,10 +326,10 @@ export function evaluateClipSubmission(params: {
 
   const videoPublishedMs = Date.parse(video.publishedAt);
   const campaignCreatedMs = Date.parse(campaign.createdAt);
-  const publishDatePassed =
-    allowPreExistingVideo ||
+  const postedAfterCampaign =
     Number.isNaN(campaignCreatedMs) ||
     (!Number.isNaN(videoPublishedMs) && videoPublishedMs >= campaignCreatedMs);
+  const publishDatePassed = allowPreExistingVideo || postedAfterCampaign;
   if (!publishDatePassed) {
     reasons.push("This Short was posted before the campaign opened. Post a new one.");
   }
@@ -294,9 +351,40 @@ export function evaluateClipSubmission(params: {
     reasons.push("The description tries to give the payout agent instructions, so this clip is not paid.");
   }
 
-  const deltaViews = Math.max(0, video.viewCount - previouslyPaidViews);
+  // Channel standing for the one time bonus
+  const minAgeDays = campaign.minChannelAgeDays ?? 0;
+  const minSubs = campaign.minChannelSubscribers ?? 0;
+  const channelAgeDays = channel ? Math.floor((now - Date.parse(channel.publishedAt)) / DAY_MS) : null;
+  const channelEstablished =
+    channel !== null &&
+    channelAgeDays !== null &&
+    channelAgeDays >= minAgeDays &&
+    (channel.subscriberCount ?? 0) >= minSubs;
+  const offersBonus = (campaign.postBonusUsdt ?? 0) > 0;
+  let postBonusUsdt = 0;
+  if (offersBonus && previouslyPaidUsdt === 0) {
+    if (channelBonusAlreadyPaid) {
+      notes.push("This channel already got its one time bonus.");
+    } else if (!channelEstablished) {
+      notes.push(
+        `The $${campaign.postBonusUsdt} bonus is for channels at least ${minAgeDays} days old with ${minSubs} or more public subscribers.`
+      );
+    } else {
+      postBonusUsdt = campaign.postBonusUsdt ?? 0;
+    }
+  }
+
+  // Views: older Shorts only earn views gained after their first claim
+  const isFirstClaim = previouslyPaidViews === 0 && previouslyPaidUsdt === 0;
+  const baselineOnly = isFirstClaim && !postedAfterCampaign;
+  const deltaViews = baselineOnly ? 0 : Math.max(0, video.viewCount - previouslyPaidViews);
+  const viewsToRecord = baselineOnly ? video.viewCount : deltaViews;
+  if (baselineOnly) {
+    notes.push(
+      `This Short was posted before the campaign, so its ${video.viewCount.toLocaleString()} existing views are not paid. New views from now on are.`
+    );
+  }
   const viewEarningsUsdt = (deltaViews / 1000) * campaign.ratePer1kUsdt;
-  const postBonusUsdt = previouslyPaidUsdt === 0 ? Math.max(0, campaign.postBonusUsdt ?? 0) : 0;
 
   const clipRoomLeft = Math.max(0, campaign.maxPerClipUsdt - previouslyPaidUsdt);
   const remainingCampaignBudget = Math.max(0, campaign.totalBudgetUsdt - campaign.spentUsdt);
@@ -313,7 +401,7 @@ export function evaluateClipSubmission(params: {
     reasons.push(`This Short already earned the most a clip can earn ($${campaign.maxPerClipUsdt}).`);
   } else if (payoutUsdt < MIN_SETTLEMENT_USDT) {
     reasons.push(
-      `This Short has earned $${payoutUsdt.toFixed(2)} so far. Payouts go out once a Short has earned $${MIN_SETTLEMENT_USDT}. Come back when it has more views.`
+      `This Short has earned $${payoutUsdt.toFixed(2)} so far. Payouts go out once it has earned $${MIN_SETTLEMENT_USDT}. Come back when it has more views.`
     );
   }
 
@@ -328,7 +416,8 @@ export function evaluateClipSubmission(params: {
 
   return {
     approved,
-    reasons,
+    reasons: approved ? [] : [...reasons, ...notes],
+    notes,
     checks: {
       ownershipTagPassed,
       requiredOwnershipTag,
@@ -338,14 +427,19 @@ export function evaluateClipSubmission(params: {
       engagementSanityPassed,
       promptInjectionDetected,
       promptInjectionSignals,
+      channelEstablished,
+      channelBonusAlreadyPaid,
     },
     metrics: {
       totalViews: video.viewCount,
       previouslyPaidViews,
       deltaViews,
+      viewsToRecord,
       likeRatio,
       viewEarningsUsdt: Math.round(viewEarningsUsdt * 1_000_000) / 1_000_000,
       postBonusUsdt,
+      channelAgeDays,
+      channelSubscribers: channel?.subscriberCount ?? null,
     },
     payoutUsdt: approved ? payoutUsdt : 0,
   };

@@ -55,6 +55,8 @@ export interface CampaignRecord {
   allowPreExistingVideo: boolean;
   createdAt: string;
   postBonusUsdt?: number;
+  minChannelAgeDays?: number;
+  minChannelSubscribers?: number;
 }
 
 export interface SubmissionRecord {
@@ -81,6 +83,8 @@ export interface SubmissionRecord {
   erc8004TxHash: string | null;
   erc8021Verified: boolean;
   createdAt: string;
+  channelId?: string;
+  bonusUsdt?: number;
 }
 
 export interface ProofRecord {
@@ -195,9 +199,11 @@ export const LIVE_CAMPAIGN_SEED = {
   requiredTag: "@celo",
   ratePer1kUsdt: 2,
   postBonusUsdt: 1,
+  minChannelAgeDays: 30,
+  minChannelSubscribers: 25,
   maxPerClipUsdt: 3,
   totalBudgetUsdt: 10,
-  allowPreExistingVideo: false,
+  allowPreExistingVideo: true,
   createdAt: "2026-12-05T23:00:00.000Z",
   expiryUnix: Math.floor(Date.parse("2026-12-19T23:00:00.000Z") / 1000),
 } as const;
@@ -250,7 +256,25 @@ export class ClipPayDatabase {
 
   /** Creates the live campaign once if the ledger does not have it yet. */
   ensureLiveCampaign(): void {
-    if (this.getCampaign(LIVE_CAMPAIGN_SEED.id)) return;
+    const existing = this.getCampaign(LIVE_CAMPAIGN_SEED.id);
+    if (existing) {
+      // Rules come from code; spend, status and history come from the ledger.
+      if (!this.db) {
+        this.memCampaigns.set(existing.id, {
+          ...existing,
+          title: LIVE_CAMPAIGN_SEED.title,
+          requiredTag: LIVE_CAMPAIGN_SEED.requiredTag,
+          ratePer1kUsdt: LIVE_CAMPAIGN_SEED.ratePer1kUsdt,
+          maxPerClipUsdt: LIVE_CAMPAIGN_SEED.maxPerClipUsdt,
+          totalBudgetUsdt: LIVE_CAMPAIGN_SEED.totalBudgetUsdt,
+          postBonusUsdt: LIVE_CAMPAIGN_SEED.postBonusUsdt,
+          minChannelAgeDays: LIVE_CAMPAIGN_SEED.minChannelAgeDays,
+          minChannelSubscribers: LIVE_CAMPAIGN_SEED.minChannelSubscribers,
+          allowPreExistingVideo: LIVE_CAMPAIGN_SEED.allowPreExistingVideo,
+        });
+      }
+      return;
+    }
     const created = this.createCampaign({
       id: LIVE_CAMPAIGN_SEED.id,
       title: LIVE_CAMPAIGN_SEED.title,
@@ -261,6 +285,8 @@ export class ClipPayDatabase {
       maxPerClipUsdt: LIVE_CAMPAIGN_SEED.maxPerClipUsdt,
       totalBudgetUsdt: LIVE_CAMPAIGN_SEED.totalBudgetUsdt,
       postBonusUsdt: LIVE_CAMPAIGN_SEED.postBonusUsdt,
+      minChannelAgeDays: LIVE_CAMPAIGN_SEED.minChannelAgeDays,
+      minChannelSubscribers: LIVE_CAMPAIGN_SEED.minChannelSubscribers,
       altanaWalletAddress:
         process.env.ALTANA_WALLET_ADDRESS?.trim() || "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da",
       altanaSessionId: "env_session",
@@ -293,6 +319,13 @@ export class ClipPayDatabase {
       (s) => s.videoId === videoId && s.status === "paid"
     );
     return hit?.clipperWallet ?? null;
+  }
+
+  /** The one time bonus is paid once per YouTube channel per campaign. */
+  hasChannelReceivedBonus(campaignId: string, channelId: string): boolean {
+    return this.listSubmissions(campaignId).some(
+      (s) => s.status === "paid" && s.channelId === channelId && (s.bonusUsdt ?? 0) > 0
+    );
   }
 
   getPreviouslyPaidUsdt(campaignId: string, videoId: string): number {

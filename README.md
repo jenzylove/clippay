@@ -14,16 +14,29 @@ Built for Celo Devs × Loops House, **Agents Open for Business**, entering **Sta
 
 Clipping campaigns pay per 1,000 views, usually in dollars through a platform, so a clipper in Lagos, Jakarta or São Paulo still has to cash out and convert, and the brand hands its budget to the platform. ClipPay keeps the budget in the brand's own Altana vault on Celo and lets an agent pay each clipper the moment a Short earns it, in cNGN, IDRX, wBRL, wARS or wCOP.
 
+## Try it yourself in two minutes
+
+| Do this | You will see |
+| :--- | :--- |
+| Open the [studio](https://clippay-jet.vercel.app/studio) and enter any Celo wallet (MiniPay works) | Your code, made from your wallet |
+| In YouTube Studio, add the code and `@celo` to the description of any Short on your channel | Nothing yet: only the channel owner can do this, which is the proof |
+| Paste the Short's link and press Preview | The live check: your code, Short length, your channel's age and subscribers, real views |
+| Press pay | $1 swapped into cNGN, IDRX, wBRL, wARS or wCOP and sent to your wallet, with the Celoscan link |
+
 ## How a payout works
 
 1. **The clipper enters their Celo wallet** and gets a code made from it, for example `clippay-a8a32d43f0`.
-2. **They post a Short** with that code and the campaign tag (`@celo`) in the description, then paste the link.
+2. **They add the code and the campaign tag (`@celo`) to the description** of any Short on their channel, or post a new one, then paste the link.
 3. **The agent reads the Short live from the YouTube Data API** and checks:
    - the code matches the payout wallet, so nobody can claim a Short they do not own
-   - it is a Short (3 minutes or less) posted after the campaign opened
+   - it is a Short (3 minutes or less)
+   - the channel's age and subscriber count, read live, for the one time bonus
    - the views have real engagement behind them
    - the description is not trying to give the agent instructions
-4. **It works out the pay:** new views only, times the bounty rate, plus a one time post bonus, capped per Short and by what is left in the budget. Earnings wait until they reach $1, the Textile FX minimum.
+4. **It works out the pay:**
+   - a one time $1 bonus per channel, only for channels at least 30 days old with 25 or more subscribers, so throwaway channels cannot farm it
+   - a Short posted after the campaign opened earns all its views; an older Short earns only the views it gains after its first claim
+   - $2 per 1,000 of those views, capped at $3 per Short and by what is left in the budget; earnings wait until they reach $1, the Textile FX minimum
 5. **It pays in one transaction:** a live 60 second Textile FX firm quote, then `approve + Textile swap + transfer to the clipper`, signed only by the Altana session key, with the ERC-8021 attribution tag.
 6. **The receipt is saved** to a durable ledger, and the Short is locked to that wallet so it is never paid to anyone else and its views are never paid twice.
 
@@ -41,8 +54,8 @@ Clipping campaigns pay per 1,000 views, usually in dollars through a platform, s
 | | |
 | :--- | :--- |
 | Brand | ClipPay (funded from the ClipPay vault) |
-| Ask | A Short about paying people on Celo, with `@celo` and your code in the description |
-| Pay | $2 per 1,000 new views, plus $1 when the Short is first approved |
+| Ask | Any Short on your channel, with `@celo` and your code in the description |
+| Pay | A one time $1 per established channel (30+ days, 25+ subscribers), then $2 per 1,000 new views |
 | Cap | $3 per Short, $10 budget, $10 a day on the session key |
 | Vault | [`0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da`](https://celoscan.io/address/0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da) |
 

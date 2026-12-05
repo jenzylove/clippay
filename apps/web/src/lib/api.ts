@@ -58,6 +58,9 @@ export interface Campaign {
   expiryUnix: number;
   allowPreExistingVideo: boolean;
   createdAt: string;
+  postBonusUsdt?: number;
+  minChannelAgeDays?: number;
+  minChannelSubscribers?: number;
 }
 
 export interface Submission {

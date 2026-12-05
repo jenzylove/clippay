@@ -16,6 +16,7 @@ import {
   evaluateCreatorTier,
   executeAltanaScopedCalls,
   fetchLiveTextileCorridorRates,
+  fetchLiveYouTubeChannel,
   fetchLiveYouTubeVideo,
   getBuilderCode,
   getCeloscanTxUrl,
@@ -145,6 +146,12 @@ function saveIdempotentClaim(key: string, status: number, body: Record<string, u
 
 export const db = new ClipPayDatabase(undefined, { memoryOnly: durableLedgerEnabled() });
 if (durableLedgerEnabled()) db.ensureLiveCampaign();
+
+/** Live channel standing; a lookup failure simply means no bonus, never a crash. */
+async function channelStanding(campaignId: string, channelId: string) {
+  const channel = await fetchLiveYouTubeChannel(channelId).catch(() => null);
+  return { channel, channelBonusAlreadyPaid: db.hasChannelReceivedBonus(campaignId, channelId) };
+}
 
 // Brand only routes sign mainnet transactions with the brand admin key, so they need the brand's token.
 const ADMIN_ROUTES: Array<(method: string, path: string) => boolean> = [
@@ -447,6 +454,7 @@ app.post("/api/preview-video", async (c) => {
         evaluation = evaluateClipSubmission({
           video,
           campaign,
+          ...(await channelStanding(campaign.id, video.channelId)),
           clipperWallet: parsed.data.clipperWallet,
           previouslyPaidViews: db.getPreviouslyPaidViews(campaign.id, video.videoId),
           previouslyPaidUsdt: db.getPreviouslyPaidUsdt(campaign.id, video.videoId),
@@ -674,6 +682,7 @@ app.post("/api/claim", async (c) => {
   const evaluation = evaluateClipSubmission({
     video,
     campaign,
+    ...(await channelStanding(campaign.id, video.channelId)),
     clipperWallet: input.clipperWallet,
     previouslyPaidViews: db.getPreviouslyPaidViews(campaign.id, video.videoId),
     previouslyPaidUsdt: db.getPreviouslyPaidUsdt(campaign.id, video.videoId),
@@ -718,9 +727,11 @@ app.post("/api/claim", async (c) => {
     clipperWallet: input.clipperWallet,
     payoutCurrency: input.payoutCurrency,
     verifiedViews: video.viewCount,
-    paidDeltaViews: evaluation.metrics.deltaViews,
+    paidDeltaViews: evaluation.metrics.viewsToRecord,
     payoutUsdt: evaluation.payoutUsdt,
     payoutLocalFormatted: `${quote.buyAmountFormatted} ${input.payoutCurrency}`,
+    channelId: video.channelId,
+    bonusUsdt: evaluation.metrics.postBonusUsdt,
     status: "paid",
     rejectionReason: null,
     x402FeeWaived: false,

@@ -34,7 +34,7 @@ interface PreviewResp {
 const FAQS = [
   {
     q: "How do I start earning as a clipper?",
-    a: "Open the bounty, enter your Celo wallet to get your code, post a YouTube Short with your code and the campaign tag in the description, then paste the link. Once a Short has earned $1 the agent pays you.",
+    a: "Enter your Celo wallet to get your code, add the code and the campaign tag to the description of any Short on your channel, then paste the link. Established channels get a one time $1, and every Short then earns from its new views.",
   },
   {
     q: "How do brands or YouTubers request clips?",
@@ -222,7 +222,7 @@ export function LandingSections({ campaigns }: Props) {
             <AnimatedStep
               index="01"
               title="Pick an open bounty and post your Short"
-              summary="Open the bounty, get your code from your wallet, and post your Short with the code in the description."
+              summary="Get your code from your wallet and add it to any Short on your channel, or post a new one."
               open={openStep === 0}
               onToggle={() => setOpenStep(openStep === 0 ? -1 : 0)}
             >

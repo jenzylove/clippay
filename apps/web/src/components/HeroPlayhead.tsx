@@ -105,7 +105,7 @@ export function HeroPlayhead({ corridors }: Props) {
             </h1>
 
             <p className="mt-6 max-w-[450px] text-[17px] leading-[1.62] text-[#525866]">
-              Brands post bounties for their videos. Make a YouTube Short, paste the link, and get paid
+              Brands post bounties for Shorts. Tag any Short on your channel, paste the link, and get paid
               in your own currency, straight to your wallet. Real views only, checked live on YouTube.
             </p>
 

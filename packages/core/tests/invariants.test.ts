@@ -253,3 +253,83 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
     expect(db.getPreviouslyPaidUsdt(camp.id, "vid12345678")).toBe(1);
   });
 });
+
+describe("Judge path: any Short you own, one bonus per established channel", () => {
+  const CAMP: ClipCampaignRules = {
+    ...BASE_CAMPAIGN,
+    ratePer1kUsdt: 2,
+    maxPerClipUsdt: 3,
+    postBonusUsdt: 1,
+    minChannelAgeDays: 30,
+    minChannelSubscribers: 25,
+  };
+  const NOW = Date.parse("2026-12-06T12:00:00.000Z");
+  const OLD_CHANNEL = { channelId: "UC_old", title: "Old", publishedAt: "2024-01-01T00:00:00.000Z", subscriberCount: 400 };
+  const NEW_CHANNEL = { channelId: "UC_new", title: "New", publishedAt: "2026-12-04T00:00:00.000Z", subscriberCount: 3 };
+  const oldShort = makeVideo({ publishedAt: "2026-06-01T00:00:00.000Z", viewCount: 12_000, likeCount: 400 });
+
+  it("pays an older Short only the bonus and records its views as the baseline", () => {
+    const res = evaluateClipSubmission({
+      video: oldShort, campaign: CAMP, clipperWallet: WALLET, previouslyPaidViews: 0,
+      allowPreExistingVideo: true, channel: OLD_CHANNEL, now: NOW,
+    });
+    expect(res.approved).toBe(true);
+    expect(res.payoutUsdt).toBe(1);
+    expect(res.metrics.deltaViews).toBe(0);
+    expect(res.metrics.viewsToRecord).toBe(12_000);
+  });
+
+  it("then pays only views gained after the first claim", () => {
+    const res = evaluateClipSubmission({
+      video: { ...oldShort, viewCount: 12_600 }, campaign: CAMP, clipperWallet: WALLET,
+      previouslyPaidViews: 12_000, previouslyPaidUsdt: 1, allowPreExistingVideo: true, channel: OLD_CHANNEL, now: NOW,
+    });
+    expect(res.metrics.deltaViews).toBe(600);
+    expect(res.metrics.postBonusUsdt).toBe(0);
+    expect(res.approved).toBe(true);
+    expect(res.payoutUsdt).toBeCloseTo(1.2, 6);
+  });
+
+  it("gives a brand new channel no bonus, so throwaway channels cannot farm it", () => {
+    const res = evaluateClipSubmission({
+      video: oldShort, campaign: CAMP, clipperWallet: WALLET, previouslyPaidViews: 0,
+      allowPreExistingVideo: true, channel: NEW_CHANNEL, now: NOW,
+    });
+    expect(res.checks.channelEstablished).toBe(false);
+    expect(res.approved).toBe(false);
+    expect(res.payoutUsdt).toBe(0);
+  });
+
+  it("pays the bonus once per channel", () => {
+    const res = evaluateClipSubmission({
+      video: oldShort, campaign: CAMP, clipperWallet: WALLET, previouslyPaidViews: 0,
+      allowPreExistingVideo: true, channel: OLD_CHANNEL, channelBonusAlreadyPaid: true, now: NOW,
+    });
+    expect(res.metrics.postBonusUsdt).toBe(0);
+    expect(res.approved).toBe(false);
+  });
+
+  it("pays a new Short its views plus the bonus, capped per Short", () => {
+    const res = evaluateClipSubmission({
+      video: makeVideo({ publishedAt: "2026-12-05T00:00:00.000Z", viewCount: 5_000, likeCount: 300 }),
+      campaign: CAMP, clipperWallet: WALLET, previouslyPaidViews: 0, allowPreExistingVideo: true,
+      channel: OLD_CHANNEL, now: NOW,
+    });
+    expect(res.payoutUsdt).toBe(3);
+  });
+
+  it("keeps the bonus for the right channel in the ledger", () => {
+    const db = new ClipPayDatabase(undefined, { memoryOnly: true });
+    db.importState(null);
+    db.recordSubmission({
+      id: "s1", campaignId: "camp_clippay_launch", videoId: "v1", videoUrl: "", videoTitle: "", channelTitle: "",
+      thumbnailUrl: "", clipperAgentId: CODE, clipperHumanNullifier: "", clipperWallet: WALLET, payoutCurrency: "cNGN",
+      verifiedViews: 1, paidDeltaViews: 1, payoutUsdt: 1, payoutLocalFormatted: "", status: "paid", rejectionReason: null,
+      x402FeeWaived: false, x402TxHash: null, textileTxHash: "0x1", erc8004TxHash: null, erc8021Verified: true,
+      channelId: "UC_old", bonusUsdt: 1,
+    });
+    expect(db.hasChannelReceivedBonus("camp_clippay_launch", "UC_old")).toBe(true);
+    expect(db.hasChannelReceivedBonus("camp_clippay_launch", "UC_other")).toBe(false);
+    expect(db.getCampaign("camp_clippay_launch")?.allowPreExistingVideo).toBe(true);
+  });
+});
