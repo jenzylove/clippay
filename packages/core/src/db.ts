@@ -156,6 +156,15 @@ export const VERIFIED_MAINNET_PROOFS: Array<Omit<ProofRecord, "createdAt">> = [
     }),
   },
   {
+    id: "prf_mainnet_altana_grant_live",
+    category: "altana_session_grant",
+    label: "Fresh Altana session key for the live campaign: $10 a day USD₮ cap, allowlist, 14 day expiry",
+    txHash: "0xab0615fafc2844917820fb23af31d4483543de56865274a4b121734269853f4a",
+    celoscanUrl: "https://celoscan.io/tx/0xab0615fafc2844917820fb23af31d4483543de56865274a4b121734269853f4a",
+    erc8021Verified: false,
+    detailsJson: JSON.stringify({ wallet: "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da" }),
+  },
+  {
     id: "prf_mainnet_erc8004_creator",
     category: "erc8004_register",
     label: "ERC-8004 agent #10265 registered (team key, Self agent #266)",

@@ -58,6 +58,7 @@ Setup and test transactions (made by the team before the campaign opened):
 | Test payout: $1 USD₮ to 18,511.45 IDRX, sent to our own wallet | [`0x2d5eca8e…`](https://celoscan.io/tx/0x2d5eca8ee88617d03fc22a622bd3e56a8d2f8a6e4f1b8f2d5495140ce468181b) |
 | Altana session key granted ($10 a day cap, allowlist, 7 day expiry) | [`0x88afd91c…`](https://celoscan.io/tx/0x88afd91c179c83616417579aee03281d1985f71721ffd005c7e69a42b14d35ee) |
 | Altana revoke of that same key; its next call was refused ("key hash 0xcb3c… is unknown") | [`0x8fe7f1fa…`](https://celoscan.io/tx/0x8fe7f1faf53daa0231affc57fb0d5f29c423880b3d356d4704887e581ca3d43f) |
+| Fresh session key for the live campaign ($10 a day cap, allowlist, 14 day expiry) | [`0xab0615fa…`](https://celoscan.io/tx/0xab0615fafc2844917820fb23af31d4483543de56865274a4b121734269853f4a) |
 | ERC-8004 verifier agent #10262 registered | [`0x7598713a…`](https://celoscan.io/tx/0x7598713a8c3431f68c110c6d01bf119306ccf3819fb4ecb36ac7897fe11e0912) |
 | ERC-8004 agent #10265 registered | [`0x95724055…`](https://celoscan.io/tx/0x95724055f1b07eeb7d833a703cc250bf4d39fcc1ffe248f25b408212ebdbf67c) |
 
