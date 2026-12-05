@@ -1,3 +1,4 @@
+export type { Address, Hex } from "viem";
 export * from "./constants.js";
 export * from "./celo.js";
 export * from "./erc8004.js";
