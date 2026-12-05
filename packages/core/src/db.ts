@@ -1,13 +1,16 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import type { SupportedLocalCurrency } from "./constants.js";
 
-const REPO_ROOT_DEFAULT_DB = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../../../data/clippay.sqlite"
-);
+function resolveDefaultLocalDbPath(): string {
+  const cwd = process.cwd();
+  const rootCandidate = path.resolve(cwd, "../../data/clippay.sqlite");
+  if (fs.existsSync(path.resolve(cwd, "../../package.json")) && path.basename(cwd) === "api") {
+    return rootCandidate;
+  }
+  return path.resolve(cwd, "data/clippay.sqlite");
+}
 
 interface SqliteStatementLike {
   run: (...args: unknown[]) => unknown;
@@ -23,7 +26,7 @@ interface SqliteDbLike {
 
 function tryOpenNodeSqlite(filePath: string): SqliteDbLike | null {
   try {
-    const req = createRequire(import.meta.url);
+    const req = createRequire(path.join(process.cwd(), "package.json"));
     const mod = req("node:sqlite") as { DatabaseSync?: new (p: string) => SqliteDbLike };
     if (!mod?.DatabaseSync) return null;
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -185,17 +188,18 @@ export class ClipPayDatabase {
 
   constructor(dbPath?: string) {
     const isVercel = process.env.VERCEL === "1";
+    const localDefault = resolveDefaultLocalDbPath();
     const chosen =
       dbPath ??
       process.env.CLIPPAY_DB_PATH ??
-      (isVercel ? "/tmp/clippay.sqlite" : REPO_ROOT_DEFAULT_DB);
+      (isVercel ? "/tmp/clippay.sqlite" : localDefault);
 
     const resolved = path.isAbsolute(chosen)
       ? chosen
       : chosen === "./data/clippay.sqlite"
         ? isVercel
           ? "/tmp/clippay.sqlite"
-          : REPO_ROOT_DEFAULT_DB
+          : localDefault
         : path.resolve(chosen);
 
     this.db = tryOpenNodeSqlite(resolved);

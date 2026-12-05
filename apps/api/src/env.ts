@@ -1,12 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const rootEnv = path.resolve(here, "../../../.env");
-if (fs.existsSync(rootEnv)) {
-  dotenv.config({ path: rootEnv });
-} else {
-  dotenv.config();
+if (process.env.VERCEL !== "1") {
+  const candidates = [
+    path.resolve(process.cwd(), ".env"),
+    path.resolve(process.cwd(), "../../.env"),
+  ];
+  const found = candidates.find((p) => fs.existsSync(p));
+  if (found) {
+    dotenv.config({ path: found });
+  } else {
+    dotenv.config();
+  }
 }

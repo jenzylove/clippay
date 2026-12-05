@@ -1,15 +1,23 @@
 import { handle } from "hono/vercel";
-import app from "@clippay/api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const honoHandler = handle(app);
+let cachedHandler: ((req: Request) => Response | Promise<Response>) | null = null;
+
+async function getHandler(): Promise<(req: Request) => Response | Promise<Response>> {
+  if (cachedHandler) return cachedHandler;
+  const mod = await import("@clippay/api");
+  const app = mod.default;
+  cachedHandler = handle(app);
+  return cachedHandler;
+}
 
 async function safeHandle(req: Request): Promise<Response> {
   try {
-    return await honoHandler(req);
+    const handler = await getHandler();
+    return await handler(req);
   } catch (err) {
     console.error("ClipPay API route error:", err);
     return Response.json(
