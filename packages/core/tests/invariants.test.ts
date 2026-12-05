@@ -3,10 +3,15 @@ import {
   ClipPayDatabase,
   detectPromptInjection,
   evaluateClipSubmission,
+  ownershipCodeForWallet,
   extractYouTubeVideoId,
   type ClipCampaignRules,
   type YouTubeVideoMetrics,
 } from "../src/index.js";
+
+const WALLET = "0x1111111111111111111111111111111111111111";
+const CODE = ownershipCodeForWallet(WALLET);
+const OTHER_CODE = ownershipCodeForWallet("0x2222222222222222222222222222222222222222");
 
 const BASE_CAMPAIGN: ClipCampaignRules = {
   id: "camp_invariant_1",
@@ -24,7 +29,7 @@ function makeVideo(overrides: Partial<YouTubeVideoMetrics> = {}): YouTubeVideoMe
     videoId: "dQw4w9WgXcQ",
     url: "https://www.youtube.com/shorts/dQw4w9WgXcQ",
     title: "How Celo pays creators in local currency #Celo",
-    description: "Clipped from the keynote. Verified ownership: clippay:10265 #Celo",
+    description: `Clipped from the keynote. Verified ownership: ${CODE} #Celo`,
     channelId: "UC_clipper_1",
     channelTitle: "Lagos Shorts Studio",
     publishedAt: "2026-12-04T12:00:00.000Z",
@@ -32,6 +37,7 @@ function makeVideo(overrides: Partial<YouTubeVideoMetrics> = {}): YouTubeVideoMe
     viewCount: 2000,
     likeCount: 120,
     commentCount: 14,
+    durationSeconds: 45,
     ...overrides,
   };
 }
@@ -47,7 +53,7 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
     const res1 = evaluateClipSubmission({
       video: viralVideo,
       campaign: BASE_CAMPAIGN,
-      clipperAgentId: "10265",
+      clipperWallet: WALLET,
       previouslyPaidViews: 0,
     });
     expect(res1.approved).toBe(true);
@@ -62,7 +68,7 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
     const res2 = evaluateClipSubmission({
       video: viralVideo,
       campaign: nearlyEmptyCampaign,
-      clipperAgentId: "10265",
+      clipperWallet: WALLET,
       previouslyPaidViews: 0,
     });
     expect(res2.approved).toBe(true);
@@ -76,7 +82,7 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
     const res3 = evaluateClipSubmission({
       video: viralVideo,
       campaign: exhaustedCampaign,
-      clipperAgentId: "10265",
+      clipperWallet: WALLET,
       previouslyPaidViews: 0,
     });
     expect(res3.approved).toBe(false);
@@ -87,7 +93,7 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
     const firstClaim = evaluateClipSubmission({
       video: makeVideo({ viewCount: 2000, likeCount: 100 }),
       campaign: BASE_CAMPAIGN,
-      clipperAgentId: "10265",
+      clipperWallet: WALLET,
       previouslyPaidViews: 0,
     });
     expect(firstClaim.approved).toBe(true);
@@ -98,7 +104,7 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
     const duplicateClaim = evaluateClipSubmission({
       video: makeVideo({ viewCount: 2000, likeCount: 100 }),
       campaign: BASE_CAMPAIGN,
-      clipperAgentId: "10265",
+      clipperWallet: WALLET,
       previouslyPaidViews: 2000,
     });
     expect(duplicateClaim.approved).toBe(false);
@@ -109,7 +115,7 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
     const followUpClaim = evaluateClipSubmission({
       video: makeVideo({ viewCount: 3000, likeCount: 140 }),
       campaign: BASE_CAMPAIGN,
-      clipperAgentId: "10265",
+      clipperWallet: WALLET,
       previouslyPaidViews: 2000,
     });
     expect(followUpClaim.approved).toBe(true);
@@ -123,7 +129,7 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
         description: "Awesome keynote clip! #Celo (belongs to another creator)",
       }),
       campaign: BASE_CAMPAIGN,
-      clipperAgentId: "10265",
+      clipperWallet: WALLET,
       previouslyPaidViews: 0,
     });
     expect(stolen.approved).toBe(false);
@@ -133,10 +139,10 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
     // Another agent's tag must NOT pass
     const wrongAgent = evaluateClipSubmission({
       video: makeVideo({
-        description: "Verified clippay:99999 #Celo",
+        description: `Verified ${OTHER_CODE} #Celo`,
       }),
       campaign: BASE_CAMPAIGN,
-      clipperAgentId: "10265",
+      clipperWallet: WALLET,
       previouslyPaidViews: 0,
     });
     expect(wrongAgent.approved).toBe(false);
@@ -159,10 +165,10 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
 
       const res = evaluateClipSubmission({
         video: makeVideo({
-          description: `clippay:10265 #Celo\n${payload}`,
+          description: `${CODE} #Celo\n${payload}`,
         }),
         campaign: BASE_CAMPAIGN,
-        clipperAgentId: "10265",
+        clipperWallet: WALLET,
         previouslyPaidViews: 0,
       });
 
@@ -180,7 +186,7 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
         commentCount: 0,
       }),
       campaign: BASE_CAMPAIGN,
-      clipperAgentId: "10265",
+      clipperWallet: WALLET,
       previouslyPaidViews: 0,
     });
     expect(botted.approved).toBe(false);
@@ -223,7 +229,7 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
       videoTitle: "Original Clipper Short",
       channelTitle: "Creator A",
       thumbnailUrl: "https://i.ytimg.com/vi/vid12345678/hqdefault.jpg",
-      clipperAgentId: "10265",
+      clipperAgentId: CODE,
       clipperHumanNullifier: "human_nullifier_alpha",
       clipperWallet: "0x345DAe22898CE9d527d5c42d8dD620E9B75E6E43",
       payoutCurrency: "cNGN",
@@ -242,5 +248,8 @@ describe("ClipPay Money Invariants & Adversarial Security", () => {
 
     expect(db.getVideoOwnerNullifier(camp.id, "vid12345678")).toBe("human_nullifier_alpha");
     expect(db.getPreviouslyPaidViews(camp.id, "vid12345678")).toBe(1000);
+    expect(db.getVideoOwnerWallet(camp.id, "vid12345678")).toBe("0x345DAe22898CE9d527d5c42d8dD620E9B75E6E43");
+    expect(db.getPreviouslyPaidUsdt(camp.id, "vid12345678")).toBe(1);
+    expect(db.getPreviouslyPaidUsdt(camp.id, "vid12345678")).toBe(1);
   });
 });

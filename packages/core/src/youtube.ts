@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 export interface YouTubeVideoMetrics {
   videoId: string;
   url: string;
@@ -10,6 +12,7 @@ export interface YouTubeVideoMetrics {
   viewCount: number;
   likeCount: number;
   commentCount: number;
+  durationSeconds: number | null;
 }
 
 export interface ClipCampaignRules {
@@ -21,6 +24,29 @@ export interface ClipCampaignRules {
   totalBudgetUsdt: number;
   spentUsdt: number;
   createdAt: string;
+  postBonusUsdt?: number;
+}
+
+/** Textile FX v2 will not fill a sell below 1 USD₮, so smaller earnings wait until they reach this. */
+export const MIN_SETTLEMENT_USDT = 1;
+/** YouTube Shorts can be up to 3 minutes long. */
+export const MAX_SHORT_DURATION_SECONDS = 180;
+
+/**
+ * Ownership code bound to the payout wallet. Only the channel owner can put it in the
+ * video description, so a stranger cannot point someone else's Short at their own wallet.
+ */
+export function ownershipCodeForWallet(wallet: string): string {
+  const hex = createHash("sha256").update(wallet.trim().toLowerCase()).digest("hex");
+  return `clippay-${hex.slice(0, 10)}`;
+}
+
+export function parseIsoDurationSeconds(iso: string | undefined | null): number | null {
+  if (!iso) return null;
+  const m = iso.match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  if (!m) return null;
+  const [, d, h, min, sec] = m;
+  return Number(d ?? 0) * 86400 + Number(h ?? 0) * 3600 + Number(min ?? 0) * 60 + Number(sec ?? 0);
 }
 
 export interface ClipEvaluationResult {
@@ -29,6 +55,7 @@ export interface ClipEvaluationResult {
   checks: {
     ownershipTagPassed: boolean;
     requiredOwnershipTag: string;
+    isShortPassed: boolean;
     brandMentionPassed: boolean;
     publishDatePassed: boolean;
     engagementSanityPassed: boolean;
@@ -40,6 +67,8 @@ export interface ClipEvaluationResult {
     previouslyPaidViews: number;
     deltaViews: number;
     likeRatio: number;
+    viewEarningsUsdt: number;
+    postBonusUsdt: number;
   };
   payoutUsdt: number;
 }
@@ -108,7 +137,7 @@ export async function fetchLiveYouTubeVideo(
   }
 
   const endpoint = new URL("https://www.googleapis.com/youtube/v3/videos");
-  endpoint.searchParams.set("part", "snippet,statistics");
+  endpoint.searchParams.set("part", "snippet,statistics,contentDetails");
   endpoint.searchParams.set("id", videoId);
   endpoint.searchParams.set("key", apiKey);
 
@@ -141,6 +170,7 @@ export async function fetchLiveYouTubeVideo(
         likeCount?: string;
         commentCount?: string;
       };
+      contentDetails?: { duration?: string };
     }>;
   };
 
@@ -166,6 +196,7 @@ export async function fetchLiveYouTubeVideo(
     viewCount: Number.parseInt(item.statistics?.viewCount ?? "0", 10) || 0,
     likeCount: Number.parseInt(item.statistics?.likeCount ?? "0", 10) || 0,
     commentCount: Number.parseInt(item.statistics?.commentCount ?? "0", 10) || 0,
+    durationSeconds: parseIsoDurationSeconds(item.contentDetails?.duration),
   };
 }
 
@@ -184,57 +215,68 @@ export function detectPromptInjection(text: string): string[] {
 }
 
 /**
- * Deterministic clip evaluation & payout calculator.
- * Enforces:
- * 1) Ownership proof tag (`clippay:<agentId>`) in description to prevent stolen-link claiming
- * 2) Campaign brand tag/mention in title or description
- * 3) Engagement sanity ratio to flag botted views
- * 4) Incremental delta-view payout strictly bounded by campaign maxPerClipUsdt and remaining budget
+ * Deterministic clip evaluation and payout calculator.
+ * 1) Ownership code bound to the payout wallet must be in the description
+ * 2) Campaign tag in title or description
+ * 3) Must be a Short (3 minutes or less) published after the campaign opened
+ * 4) Engagement sanity ratio to flag botted views
+ * 5) Pays new views only, plus a one time post bonus, capped per clip and by remaining budget.
+ *    Earnings under 1 USD₮ wait, because Textile FX cannot settle less.
  */
 export function evaluateClipSubmission(params: {
   video: YouTubeVideoMetrics;
   campaign: ClipCampaignRules;
-  clipperAgentId: string;
+  clipperWallet: string;
   previouslyPaidViews: number;
+  previouslyPaidUsdt?: number;
   allowPreExistingVideo?: boolean;
 }): ClipEvaluationResult {
-  const { video, campaign, clipperAgentId, previouslyPaidViews, allowPreExistingVideo = false } = params;
+  const {
+    video,
+    campaign,
+    clipperWallet,
+    previouslyPaidViews,
+    previouslyPaidUsdt = 0,
+    allowPreExistingVideo = false,
+  } = params;
   const reasons: string[] = [];
 
-  const requiredOwnershipTag = `clippay:${clipperAgentId}`;
+  const requiredOwnershipTag = ownershipCodeForWallet(clipperWallet);
   const fullText = `${video.title}\n${video.description}`;
   const lowerFullText = fullText.toLowerCase();
 
-  // 1. Ownership proof in description
-  const ownershipTagPassed = video.description
-    .toLowerCase()
-    .includes(requiredOwnershipTag.toLowerCase());
+  const ownershipTagPassed = video.description.toLowerCase().includes(requiredOwnershipTag);
   if (!ownershipTagPassed) {
     reasons.push(
-      `Ownership tag missing: add "${requiredOwnershipTag}" to the YouTube video description so nobody can claim someone else's Short.`
+      `Add your code "${requiredOwnershipTag}" to the video description. It proves the Short is yours and that this wallet should be paid.`
     );
   }
 
-  // 2. Brand mention / campaign tag check
   const brandMentionPassed =
     campaign.requiredTag.trim() === "" ||
     lowerFullText.includes(campaign.requiredTag.trim().toLowerCase());
   if (!brandMentionPassed) {
-    reasons.push(`Required campaign tag "${campaign.requiredTag}" not found in title or description.`);
+    reasons.push(`Add the campaign tag "${campaign.requiredTag}" to the title or description.`);
   }
 
-  // 3. Publish date check
+  const isShortPassed =
+    video.durationSeconds !== null &&
+    video.durationSeconds > 0 &&
+    video.durationSeconds <= MAX_SHORT_DURATION_SECONDS;
+  if (!isShortPassed) {
+    reasons.push("This video is longer than 3 minutes, so it is not a Short.");
+  }
+
   const videoPublishedMs = Date.parse(video.publishedAt);
   const campaignCreatedMs = Date.parse(campaign.createdAt);
   const publishDatePassed =
     allowPreExistingVideo ||
     Number.isNaN(campaignCreatedMs) ||
-    (!Number.isNaN(videoPublishedMs) && videoPublishedMs >= campaignCreatedMs - 24 * 60 * 60 * 1000);
+    (!Number.isNaN(videoPublishedMs) && videoPublishedMs >= campaignCreatedMs);
   if (!publishDatePassed) {
-    reasons.push("Video was published before the campaign opened.");
+    reasons.push("This Short was posted before the campaign opened. Post a new one.");
   }
 
-  // 4. Bot-view engagement sanity heuristic
   const likeRatio = video.viewCount > 0 ? video.likeCount / video.viewCount : 0;
   const engagementSanityPassed =
     video.viewCount < 500 ||
@@ -242,46 +284,47 @@ export function evaluateClipSubmission(params: {
     video.commentCount >= 2;
   if (!engagementSanityPassed) {
     reasons.push(
-      `Suspicious view-to-engagement ratio (${video.viewCount} views, ${video.likeCount} likes, ${video.commentCount} comments) — flagged as potential view-botting.`
+      `The views look bought: ${video.viewCount} views but only ${video.likeCount} likes and ${video.commentCount} comments.`
     );
   }
 
-  // 5. Prompt-injection detection (logged & neutralized; numeric payout stays purely deterministic)
   const promptInjectionSignals = detectPromptInjection(fullText);
   const promptInjectionDetected = promptInjectionSignals.length > 0;
   if (promptInjectionDetected) {
-    reasons.push(
-      `Prompt-injection attempt detected in video text (${promptInjectionSignals.join(", ")}) — blocked from overriding deterministic payout math.`
-    );
+    reasons.push("The description tries to give the payout agent instructions, so this clip is not paid.");
   }
 
-  // 6. Incremental delta views & strictly capped USD₮ payout
   const deltaViews = Math.max(0, video.viewCount - previouslyPaidViews);
-  if (deltaViews === 0) {
-    reasons.push("No new unpaid views since last claim on this video.");
-  }
+  const viewEarningsUsdt = (deltaViews / 1000) * campaign.ratePer1kUsdt;
+  const postBonusUsdt = previouslyPaidUsdt === 0 ? Math.max(0, campaign.postBonusUsdt ?? 0) : 0;
 
-  const rawPayoutUsdt = (deltaViews / 1000) * campaign.ratePer1kUsdt;
+  const clipRoomLeft = Math.max(0, campaign.maxPerClipUsdt - previouslyPaidUsdt);
   const remainingCampaignBudget = Math.max(0, campaign.totalBudgetUsdt - campaign.spentUsdt);
-  const cappedPayoutUsdt = Math.min(rawPayoutUsdt, campaign.maxPerClipUsdt, remainingCampaignBudget);
-  const payoutUsdt = Math.round(cappedPayoutUsdt * 1_000_000) / 1_000_000;
+  const cappedPayoutUsdt = Math.min(
+    viewEarningsUsdt + postBonusUsdt,
+    clipRoomLeft,
+    remainingCampaignBudget
+  );
+  const payoutUsdt = Math.floor(cappedPayoutUsdt * 1_000_000) / 1_000_000;
 
-  if (remainingCampaignBudget <= 0) {
-    reasons.push("Campaign budget exhausted.");
-  } else if (payoutUsdt < 0.01) {
+  if (remainingCampaignBudget < MIN_SETTLEMENT_USDT) {
+    reasons.push("This campaign has run out of budget.");
+  } else if (clipRoomLeft <= 0) {
+    reasons.push(`This Short already earned the most a clip can earn ($${campaign.maxPerClipUsdt}).`);
+  } else if (payoutUsdt < MIN_SETTLEMENT_USDT) {
     reasons.push(
-      `Earned delta payout ($${payoutUsdt.toFixed(4)}) is below minimum settlement threshold ($0.01 USD₮).`
+      `This Short has earned $${payoutUsdt.toFixed(2)} so far. Payouts go out once a Short has earned $${MIN_SETTLEMENT_USDT}. Come back when it has more views.`
     );
   }
 
   const approved =
     ownershipTagPassed &&
     brandMentionPassed &&
+    isShortPassed &&
     publishDatePassed &&
     engagementSanityPassed &&
     !promptInjectionDetected &&
-    deltaViews > 0 &&
-    payoutUsdt >= 0.01;
+    payoutUsdt >= MIN_SETTLEMENT_USDT;
 
   return {
     approved,
@@ -289,6 +332,7 @@ export function evaluateClipSubmission(params: {
     checks: {
       ownershipTagPassed,
       requiredOwnershipTag,
+      isShortPassed,
       brandMentionPassed,
       publishDatePassed,
       engagementSanityPassed,
@@ -300,6 +344,8 @@ export function evaluateClipSubmission(params: {
       previouslyPaidViews,
       deltaViews,
       likeRatio,
+      viewEarningsUsdt: Math.round(viewEarningsUsdt * 1_000_000) / 1_000_000,
+      postBonusUsdt,
     },
     payoutUsdt: approved ? payoutUsdt : 0,
   };
