@@ -4,9 +4,13 @@ dist/
 .env
 .env.local
 .self/
+.vercel/
 data/*.sqlite
 data/*.sqlite-wal
 data/*.sqlite-shm
 data/*.png
 *.log
 .DS_Store
+
+.vercel
+.env*
