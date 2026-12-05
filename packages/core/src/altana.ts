@@ -3,14 +3,18 @@ import {
   createClient,
   deserializeSession,
   explainRelayFailure,
+  normalizeResource,
+  selectX402Requirement,
   serializeSession,
   signerFromPrivateKey,
+  signX402Payment,
   type Call,
   type Client,
   type GrantSessionResult,
   type SerializedSession,
   type Session,
   type Wallet,
+  type X402Requirement,
 } from "@altananetwork/sdk";
 import { encodeFunctionData, erc20Abi, type Address, type Hex } from "viem";
 import {
@@ -96,6 +100,17 @@ export async function setupAltanaCampaignSession(
     CELO_TOKENS.USDC.fallbackDecimals
   );
 
+  const localSpendCaps = LOCAL_CORRIDOR_SYMBOLS.map((sym) => {
+    const token = CELO_TOKENS[sym];
+    // Generous per-day local-currency ceiling scaled to token decimals (USD₮ cap remains the primary hard cap)
+    const maxWholeLocal = BigInt(Math.ceil(params.dailyCapUsdt * 50_000));
+    return {
+      token: token.address,
+      limit: maxWholeLocal * 10n ** BigInt(token.fallbackDecimals),
+      period: "day" as const,
+    };
+  });
+
   const grantResult = await client.grantSession({
     wallet,
     signer: adminSigner,
@@ -103,7 +118,6 @@ export async function setupAltanaCampaignSession(
     chainId: CELO_MAINNET_CHAIN_ID,
     expiry: expirySeconds,
     x402Tokens: [CELO_TOKENS.USDC.address, CELO_TOKENS.USDT.address],
-    feeToken: [CELO_TOKENS.USDT.address, CELO_TOKENS.USDC.address],
     permissions: {
       calls: allowedTargets.map((to) => ({ to })),
       spend: [
@@ -117,9 +131,10 @@ export async function setupAltanaCampaignSession(
           limit: usdcCapAtomic,
           period: "day",
         },
+        ...localSpendCaps,
         {
           // Native CELO relay headroom so session execution never fails pre-inclusion checks
-          limit: 2n * 10n ** 18n,
+          limit: 5n * 10n ** 18n,
           period: "day",
         },
       ],
@@ -184,7 +199,6 @@ export async function executeAltanaScopedCalls(params: {
     session: params.session,
     calls: params.calls,
     chainId: CELO_MAINNET_CHAIN_ID,
-    feeToken: [CELO_TOKENS.USDT.address, CELO_TOKENS.USDC.address],
   });
 
   if (!result.transactionHash) {
@@ -201,20 +215,74 @@ export async function executeAltanaScopedCalls(params: {
 
 /**
  * Pays an x402-protected HTTP endpoint directly from the Altana smart wallet session key.
+ * When `refreshHeaders` is provided (e.g. fresh Self Agent ID anti-replay signatures),
+ * regenerates request auth headers before submitting the paid retry so server replay protection stays strict.
  */
 export async function fetchWithAltanaSessionX402(params: {
   session: Session;
   url: string;
   init?: RequestInit;
+  refreshHeaders?: () => Promise<Record<string, string>>;
 }): Promise<Response> {
-  const client = createAltanaCeloClient();
-  return client.fetchWithX402({
-    session: params.session,
-    url: params.url,
-    init: params.init,
-    chainId: CELO_MAINNET_CHAIN_ID,
-    checkApprovals: true,
-    checkSpendCap: true,
+  if (!params.refreshHeaders) {
+    const client = createAltanaCeloClient();
+    return client.fetchWithX402({
+      session: params.session,
+      url: params.url,
+      init: params.init,
+      chainId: CELO_MAINNET_CHAIN_ID,
+      checkApprovals: true,
+      checkSpendCap: true,
+    });
+  }
+
+  const firstRes = await fetch(params.url, params.init);
+  if (firstRes.status !== 402) {
+    return firstRes;
+  }
+
+  const paymentRequiredHeader = firstRes.headers.get("PAYMENT-REQUIRED");
+  const challenge = paymentRequiredHeader
+    ? (JSON.parse(Buffer.from(paymentRequiredHeader, "base64").toString("utf8")) as Record<string, unknown>)
+    : ((await firstRes.json()) as Record<string, unknown>);
+
+  const rawOptions = Array.isArray(challenge.accepts)
+    ? (challenge.accepts as Record<string, unknown>[])
+    : challenge.scheme
+      ? [challenge]
+      : [];
+
+  const resource = normalizeResource(
+    challenge.resource as Parameters<typeof normalizeResource>[0],
+    params.url
+  );
+  const options = rawOptions.map((o) => ({
+    x402Version: (o.x402Version ?? challenge.x402Version ?? 2) as number,
+    ...(resource ? { resource } : {}),
+    ...o,
+  })) as X402Requirement[];
+
+  const req = selectX402Requirement(options, { chainId: CELO_MAINNET_CHAIN_ID });
+  if (!req) {
+    throw new Error("x402: 402 response offered no payable Celo Mainnet option.");
+  }
+
+  const { header } = await signX402Payment(params.session, req);
+
+  // Brief tick ensures strict monotonic timestamp for SelfAgentVerifier replay cache
+  await new Promise((r) => setTimeout(r, 10));
+  const freshAuthHeaders = await params.refreshHeaders();
+
+  const retryHeaders = new Headers(params.init?.headers);
+  for (const [k, v] of Object.entries(freshAuthHeaders)) {
+    retryHeaders.set(k, v);
+  }
+  retryHeaders.set("X-PAYMENT", header);
+  retryHeaders.set("PAYMENT-SIGNATURE", header);
+
+  return fetch(params.url, {
+    ...params.init,
+    headers: retryHeaders,
   });
 }
 
@@ -308,7 +376,6 @@ export async function revokeAltanaCampaignSession(params: {
     signer: adminSigner,
     session: params.session,
     chainId: CELO_MAINNET_CHAIN_ID,
-    feeToken: [CELO_TOKENS.USDT.address, CELO_TOKENS.USDC.address],
   });
 
   const txHash = result.transactionHash;

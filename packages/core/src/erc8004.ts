@@ -1,6 +1,8 @@
 import {
   decodeEventLog,
+  keccak256,
   parseAbi,
+  toBytes,
   type Address,
   type Hex,
 } from "viem";
@@ -22,8 +24,8 @@ export const ERC8004_IDENTITY_ABI = parseAbi([
 ]);
 
 export const ERC8004_REPUTATION_ABI = parseAbi([
-  "function giveFeedback(uint256 agentId, int128 value, uint8 valueDecimals, string tag1, string tag2, string endpoint, string feedbackURI) external",
-  "event NewFeedback(uint256 indexed agentId, address indexed clientAddress, int128 value, uint8 valueDecimals, string indexed indexedTag1, string tag1, string tag2, string endpoint, string feedbackURI)",
+  "function giveFeedback(uint256 agentId, int128 value, uint8 valueDecimals, string tag1, string tag2, string endpoint, string feedbackURI, bytes32 feedbackHash) external",
+  "event NewFeedback(uint256 indexed agentId, address indexed clientAddress, uint64 feedbackIndex, int128 value, uint8 valueDecimals, string indexed indexedTag1, string tag1, string tag2, string endpoint, string feedbackURI, bytes32 feedbackHash)",
 ]);
 
 export interface AgentCardDocument {
@@ -80,6 +82,7 @@ export async function registerErc8004Identity(params: {
   }
 
   let agentId = 0n;
+  let ownerAddress: Address | null = null;
   for (const log of receipt.logs) {
     if (
       log.address.toLowerCase() !==
@@ -95,6 +98,7 @@ export async function registerErc8004Identity(params: {
       });
       if (parsed.eventName === "Transfer") {
         agentId = parsed.args.tokenId;
+        ownerAddress = parsed.args.to;
         break;
       }
     } catch {
@@ -106,12 +110,14 @@ export async function registerErc8004Identity(params: {
     throw new Error(`Registered ERC-8004 agent in tx ${txHash}, but could not parse Transfer tokenId.`);
   }
 
-  const ownerAddress = await publicClient.readContract<Address>({
-    address: PROTOCOL_CONTRACTS.ERC8004_IDENTITY_REGISTRY,
-    abi: ERC8004_IDENTITY_ABI,
-    functionName: "ownerOf",
-    args: [agentId],
-  });
+  if (!ownerAddress) {
+    ownerAddress = await publicClient.readContract<Address>({
+      address: PROTOCOL_CONTRACTS.ERC8004_IDENTITY_REGISTRY,
+      abi: ERC8004_IDENTITY_ABI,
+      functionName: "ownerOf",
+      args: [agentId],
+    });
+  }
 
   const attribution = await auditTxAttribution(txHash, publicClient);
 
@@ -165,10 +171,12 @@ export async function recordCreatorReputationOnChain(params: {
   const publicClient = createCeloPublicClient();
   const walletClient = createAttributedWalletClient(params.privateKey);
 
+  const feedbackJson = JSON.stringify(params.feedbackEvidence);
   const feedbackURI = `data:application/json;base64,${Buffer.from(
-    JSON.stringify(params.feedbackEvidence),
+    feedbackJson,
     "utf8"
   ).toString("base64")}`;
+  const feedbackHash = keccak256(toBytes(feedbackJson));
 
   const txHash = await walletClient.writeContract({
     address: PROTOCOL_CONTRACTS.ERC8004_REPUTATION_REGISTRY,
@@ -182,6 +190,7 @@ export async function recordCreatorReputationOnChain(params: {
       params.tag2,
       params.endpoint,
       feedbackURI,
+      feedbackHash,
     ],
   });
 
@@ -205,6 +214,7 @@ export async function recordCreatorReputationOnChain(params: {
 export async function evaluateCreatorTier(params: {
   agentId: bigint;
   localVerifiedPaidCount: number;
+  selfVerifiedOnChain?: boolean;
   client?: CeloPublicClient;
 }): Promise<{
   tier: 1 | 2;
@@ -216,14 +226,15 @@ export async function evaluateCreatorTier(params: {
     params.agentId,
     params.client ?? createCeloPublicClient()
   );
+  const erc8004Registered = onChain.exists || Boolean(params.selfVerifiedOnChain);
   const feeWaived =
-    onChain.exists &&
+    erc8004Registered &&
     params.localVerifiedPaidCount >= X402_CONFIG.TIER2_MIN_REPUTATION_FEEDBACK;
 
   return {
     tier: feeWaived ? 2 : 1,
     feeWaived,
-    erc8004Registered: onChain.exists,
+    erc8004Registered,
     verifiedClipsCount: params.localVerifiedPaidCount,
   };
 }

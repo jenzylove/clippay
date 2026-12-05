@@ -182,7 +182,8 @@ app.post("/api/campaigns", async (c) => {
 
   const existingSession = loadAltanaSessionFromEnv();
   if (input.mintNewAltanaSession) {
-    const adminKey = process.env.BRAND_ADMIN_PRIVATE_KEY?.trim() as Hex | undefined;
+    const adminKey = (process.env.ALTANA_ADMIN_PRIVATE_KEY?.trim() ||
+      process.env.BRAND_ADMIN_PRIVATE_KEY?.trim()) as Hex | undefined;
     const agentKey = process.env.AGENT_SESSION_PRIVATE_KEY?.trim() as Hex | undefined;
     if (!adminKey || !agentKey) {
       return c.json(
@@ -262,7 +263,8 @@ app.post("/api/campaigns/:id/revoke", async (c) => {
     return c.json({ error: "Campaign not found" }, 404);
   }
 
-  const adminKey = process.env.BRAND_ADMIN_PRIVATE_KEY?.trim() as Hex | undefined;
+  const adminKey = (process.env.ALTANA_ADMIN_PRIVATE_KEY?.trim() ||
+    process.env.BRAND_ADMIN_PRIVATE_KEY?.trim()) as Hex | undefined;
   const session = loadAltanaSessionFromEnv();
   if (!adminKey || !session) {
     return c.json(
@@ -404,6 +406,7 @@ app.post("/api/verify-clip", async (c) => {
   const tierInfo = await evaluateCreatorTier({
     agentId: selfResult.agentId,
     localVerifiedPaidCount: paidCount,
+    selfVerifiedOnChain: selfResult.valid && selfResult.agentId > 0n,
   });
 
   // Gate 2: x402 Payment Required ($0.02 USDC via https://api.x402.celo.org) unless Tier 2 waived
@@ -534,6 +537,7 @@ app.post("/api/claim", async (c) => {
       },
       body: rawPayload,
     },
+    refreshHeaders: () => clipperSelfAgent.signRequest("POST", verifyUrl, rawPayload),
   });
 
   const verifyJson = (await verifyRes.json().catch(() => ({}))) as Record<string, unknown>;
@@ -592,7 +596,8 @@ app.post("/api/claim", async (c) => {
     payoutUsdt: evaluation.payoutUsdt,
     targetCurrency: input.payoutCurrency,
     takerAddress: altanaSession.walletAddress,
-    takerPrivateKeyForKeylessProof: (process.env.BRAND_ADMIN_PRIVATE_KEY ||
+    takerPrivateKeyForKeylessProof: (process.env.ALTANA_ADMIN_PRIVATE_KEY ||
+      process.env.BRAND_ADMIN_PRIVATE_KEY ||
       process.env.AGENT_SESSION_PRIVATE_KEY) as Hex | undefined,
   });
 
@@ -621,11 +626,15 @@ app.post("/api/claim", async (c) => {
   const feedbackSignerKey = (process.env.BRAND_ADMIN_PRIVATE_KEY ||
     process.env.AGENT_SESSION_PRIVATE_KEY) as Hex | undefined;
 
-  if (feedbackSignerKey && BigInt(verifiedAgent.agentId) > 0n) {
+  const targetErc8004Id = process.env.ERC8004_CLIPPER_CANONICAL_ID?.trim()
+    ? BigInt(process.env.ERC8004_CLIPPER_CANONICAL_ID.trim())
+    : BigInt(verifiedAgent.agentId);
+
+  if (feedbackSignerKey && targetErc8004Id > 0n) {
     try {
       const rep = await recordCreatorReputationOnChain({
         privateKey: feedbackSignerKey,
-        targetAgentId: BigInt(verifiedAgent.agentId),
+        targetAgentId: targetErc8004Id,
         score: 98,
         tag1: "clippay-verified-short",
         tag2: input.payoutCurrency,
@@ -815,7 +824,7 @@ app.get("/api/proofs", (c) => {
 });
 
 const port = Number(process.env.API_PORT || 4000);
-if (process.env.VITEST !== "true") {
+if (process.env.VITEST !== "true" && process.env.CLIPPAY_EMBEDDED_API !== "true") {
   serve({ fetch: app.fetch, port }, (info) => {
     console.log(
       `ClipPay API listening on http://localhost:${info.port} (Celo Mainnet ${CELO_MAINNET_CHAIN_ID})`

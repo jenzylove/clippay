@@ -25,6 +25,8 @@ import {
   CELO_TOKENS,
 } from "./constants.js";
 
+export { encodeFunctionData, erc20Abi, parseAbi } from "viem";
+
 const decimalsCache = new Map<string, number>();
 
 export function getCeloRpcUrl(): string {
@@ -59,6 +61,7 @@ export interface CeloPublicClient {
   getBlockNumber: () => Promise<bigint>;
   getBalance: (args: { address: Address }) => Promise<bigint>;
   readContract: <T = unknown>(args: Record<string, unknown>) => Promise<T>;
+  simulateContract: (args: Record<string, unknown>) => Promise<{ result: unknown }>;
   getTransaction: (args: { hash: Hex }) => Promise<{ input?: string; to?: string | null } | null>;
   getTransactionReceipt: (args: { hash: Hex }) => Promise<{
     status: string;

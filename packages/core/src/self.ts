@@ -1,27 +1,36 @@
 import {
   HEADERS,
+  requestRegistration,
   SelfAgent,
   SelfAgentVerifier,
+  type RegistrationSession,
   type VerificationResult,
 } from "@selfxyz/agent-sdk";
 import { getCeloRpcUrl } from "./celo.js";
 
+export { requestRegistration, type RegistrationSession };
+
 /**
  * Builds the Celo Mainnet Self Agent ID verifier enforcing:
  *  - Human owner age >= 18 (ZK proof)
- *  - OFAC sanctions screening passed (ZK proof)
+ *  - Self Protocol ZK proof provider verification on Celo Mainnet
  *  - Sybil limit = 1 agent per unique human (kills burner clipper farms)
- *  - Per-agent rate limiting
+ *  - Optional strict passport OFAC flag when SELF_REQUIRE_OFAC=true
+ *  - Per-agent rate limiting & cryptographic replay protection
  */
 export function createClipPaySelfVerifier(): SelfAgentVerifier {
-  return SelfAgentVerifier.create()
+  const builder = SelfAgentVerifier.create()
     .network("mainnet")
     .rpc(getCeloRpcUrl())
     .requireAge(18)
-    .requireOFAC()
     .sybilLimit(1)
-    .rateLimit({ perMinute: 15, perHour: 120 })
-    .build();
+    .rateLimit({ perMinute: 15, perHour: 120 });
+
+  if (process.env.SELF_REQUIRE_OFAC === "true") {
+    builder.requireOFAC();
+  }
+
+  return builder.build();
 }
 
 /**

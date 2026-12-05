@@ -2,8 +2,29 @@ import { HTTPFacilitatorClient, x402ResourceServer } from "@x402/core/server";
 import { decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader } from "@x402/core/http";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import type { PaymentRequirements } from "@x402/core/types";
-import { CELO_TOKENS, getBuilderCode, X402_CONFIG } from "@clippay/core";
+import { CELO_TOKENS, createCeloPublicClient, getBuilderCode, parseAbi, X402_CONFIG } from "@clippay/core";
 import type { Context } from "hono";
+
+let cachedUsdcEip712Name: string | null = null;
+
+async function getUsdcEip712Name(): Promise<string> {
+  if (cachedUsdcEip712Name) return cachedUsdcEip712Name;
+  try {
+    const client = createCeloPublicClient();
+    const name = await client.readContract<string>({
+      address: CELO_TOKENS.USDC.address,
+      abi: parseAbi(["function name() view returns (string)"]),
+      functionName: "name",
+    });
+    if (name && name.trim().length > 0) {
+      cachedUsdcEip712Name = name.trim();
+      return cachedUsdcEip712Name;
+    }
+  } catch {
+    // Fallback to standard Circle FiatTokenV2_2 Celo USDC domain name
+  }
+  return "USDC";
+}
 
 export interface X402VerificationResult {
   paid: boolean;
@@ -53,7 +74,10 @@ export function createCeloX402Server(): {
  * Builds an explicit Celo Mainnet x402 PaymentRequirements object ($0.02 USDC)
  * including the ERC-8021 `builder-code` extension so settlements preserve attribution.
  */
-export function buildClipVerifyPaymentRequirements(payTo: string): PaymentRequirements {
+export function buildClipVerifyPaymentRequirements(
+  payTo: string,
+  usdcEip712Name: string = "USDC"
+): PaymentRequirements {
   return {
     scheme: "exact",
     network: X402_CONFIG.MAINNET_NETWORK,
@@ -62,7 +86,7 @@ export function buildClipVerifyPaymentRequirements(payTo: string): PaymentRequir
     payTo,
     maxTimeoutSeconds: 300,
     extra: {
-      name: "USDC",
+      name: usdcEip712Name,
       version: "2",
       "builder-code": {
         code: getBuilderCode(),
@@ -96,7 +120,8 @@ export async function enforceX402OrWaive(params: {
     );
   }
 
-  const requirements = buildClipVerifyPaymentRequirements(payTo);
+  const usdcName = await getUsdcEip712Name();
+  const requirements = buildClipVerifyPaymentRequirements(payTo, usdcName);
   const paymentHeader =
     params.c.req.header("PAYMENT-SIGNATURE") ??
     params.c.req.header("payment-signature") ??

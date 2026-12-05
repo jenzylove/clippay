@@ -18,7 +18,9 @@
     "register:agents": "tsx scripts/register-agents.ts",
     "setup:altana": "tsx scripts/setup-altana.ts",
     "verify:proofs": "tsx scripts/verify-proofs.ts",
-    "doctor": "tsx scripts/doctor.ts"
+    "doctor": "tsx scripts/doctor.ts",
+    "bootstrap:mainnet": "tsx scripts/mainnet-bootstrap.ts",
+    "prove:mainnet": "tsx scripts/prove-all-mainnet.ts"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
