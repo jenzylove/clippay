@@ -1,7 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import type { SupportedLocalCurrency } from "./constants.js";
+
+const REPO_ROOT_DEFAULT_DB = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../data/clippay.sqlite"
+);
 
 export interface CampaignRecord {
   id: string;
@@ -69,8 +75,12 @@ export interface ProofRecord {
 export class ClipPayDatabase {
   private db: DatabaseSync;
 
-  constructor(dbPath: string = process.env.CLIPPAY_DB_PATH ?? "./data/clippay.sqlite") {
-    const resolved = path.resolve(dbPath);
+  constructor(dbPath: string = process.env.CLIPPAY_DB_PATH ?? REPO_ROOT_DEFAULT_DB) {
+    const resolved = path.isAbsolute(dbPath)
+      ? dbPath
+      : dbPath === "./data/clippay.sqlite"
+        ? REPO_ROOT_DEFAULT_DB
+        : path.resolve(dbPath);
     fs.mkdirSync(path.dirname(resolved), { recursive: true });
     this.db = new DatabaseSync(resolved);
     this.db.exec("PRAGMA journal_mode = WAL;");
