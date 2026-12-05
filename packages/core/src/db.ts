@@ -144,13 +144,16 @@ export const VERIFIED_MAINNET_PROOFS: Array<Omit<ProofRecord, "createdAt">> = [
     detailsJson: JSON.stringify({ wallet: "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da" }),
   },
   {
-    id: "prf_mainnet_altana_revoke",
+    id: "prf_mainnet_altana_revoke_live",
     category: "altana_session_revoke",
-    label: "Altana revoke of an earlier, unused session key",
-    txHash: "0xa42c6d5a4aaa3f0751240b16aecfef0bacd7dafbe2a04903e64b5c74b40ad3b4",
-    celoscanUrl: "https://celoscan.io/tx/0xa42c6d5a4aaa3f0751240b16aecfef0bacd7dafbe2a04903e64b5c74b40ad3b4",
+    label: "Altana revoke of the session key that made the payouts above; its next call was refused (key unknown)",
+    txHash: "0x8fe7f1faf53daa0231affc57fb0d5f29c423880b3d356d4704887e581ca3d43f",
+    celoscanUrl: "https://celoscan.io/tx/0x8fe7f1faf53daa0231affc57fb0d5f29c423880b3d356d4704887e581ca3d43f",
     erc8021Verified: false,
-    detailsJson: JSON.stringify({ wallet: "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da" }),
+    detailsJson: JSON.stringify({
+      revokedKeyHash: "0xcb3c114ee6efe9653580be565618e9f93a7763f299a9867732cb7b7be7dac867",
+      refusalAfterRevoke: "Key hash 0xcb3c114ee6efe9653580be565618e9f93a7763f299a9867732cb7b7be7dac867 is unknown.",
+    }),
   },
   {
     id: "prf_mainnet_erc8004_creator",
