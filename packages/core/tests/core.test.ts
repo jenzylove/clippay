@@ -129,6 +129,7 @@ describe("Textile FX helpers & ERC-8021 attribution", () => {
   it("builds atomic approve + LimitOrderReactor swap + local payout transfer batch", () => {
     const quote: TextileFirmQuote = {
       quoteId: "rfq_unit_1",
+      claimToken: "claim_test",
       corridor: "USDT-cNGN",
       sellToken: CELO_TOKENS.USDT.address,
       buyToken: CELO_TOKENS.cNGN.address,
@@ -137,6 +138,7 @@ describe("Textile FX helpers & ERC-8021 attribution", () => {
       buyAmountFormatted: "3200",
       effectiveRate: "1600.0000",
       expiresAtUnix: Math.floor(Date.now() / 1000) + 60,
+      approvalTx: null,
       tx: {
         to: PROTOCOL_CONTRACTS.TEXTILE_LIMIT_ORDER_REACTOR,
         data: "0x12345678",

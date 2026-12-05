@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import type { Call } from "@altananetwork/sdk";
 import {
   encodeFunctionData,
@@ -7,7 +8,7 @@ import {
   type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { getTokenDecimals, toAtomicUnits } from "./celo.js";
+import { getBuilderCode, getTokenDecimals, toAtomicUnits } from "./celo.js";
 import {
   CELO_MAINNET_CHAIN_ID,
   CELO_TOKENS,
@@ -24,6 +25,8 @@ export interface TextileCorridorRate {
   tokenAddress: Address;
   corridor: string;
   indicativeRatePerUsdt: string | null;
+  minSellUsdt: string | null;
+  maxSellUsdt: string | null;
   available: boolean;
   source: "textile_fx_v2_live";
   error?: string;
@@ -31,6 +34,7 @@ export interface TextileCorridorRate {
 
 export interface TextileFirmQuote {
   quoteId: string;
+  claimToken: string | null;
   corridor: string;
   sellToken: Address;
   buyToken: Address;
@@ -39,6 +43,11 @@ export interface TextileFirmQuote {
   buyAmountFormatted: string;
   effectiveRate: string;
   expiresAtUnix: number;
+  approvalTx: {
+    to: Address;
+    data: Hex;
+    value: bigint;
+  } | null;
   tx: {
     to: Address;
     data: Hex;
@@ -52,10 +61,11 @@ function getTextileBaseUrl(): string {
   return (process.env.TEXTILE_API_URL || TEXTILE_CONFIG.API_BASE_URL).replace(/\/+$/, "");
 }
 
-function getTextileAuthHeaders(): Record<string, string> {
+function getTextileAuthHeaders(extra?: Record<string, string>): Record<string, string> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "application/json",
+    ...(extra ?? {}),
   };
   const apiKey = process.env.TEXTILE_API_KEY?.trim();
   if (apiKey) {
@@ -65,110 +75,51 @@ function getTextileAuthHeaders(): Record<string, string> {
 }
 
 /**
- * Fetches live indicative rates from Textile FX v2 across all 6 Celo Mainnet local stablecoin corridors.
- * Never returns fabricated/hardcoded exchange rates — if a corridor is temporarily unquoted, reports `available: false`.
+ * Fetches live published RFQ price ladders from Textile FX v2 (`GET /v2/rfq/levels?chainId=42220`)
+ * across all 6 Celo Mainnet local stablecoin corridors.
+ * Never returns fabricated/hardcoded exchange rates.
  */
 export async function fetchLiveTextileCorridorRates(): Promise<TextileCorridorRate[]> {
   const baseUrl = getTextileBaseUrl();
+  const usdtAddr = CELO_TOKENS.USDT.address.toLowerCase();
 
-  // Attempt live v2 public rates endpoint first
-  let liveLadderMap = new Map<string, string>();
+  type LivePair = {
+    sellToken: string;
+    buyToken: string;
+    sellDecimals: number;
+    buyDecimals: number;
+    minSellAmount?: string;
+    maxSellAmount?: string;
+    levels?: Array<{ sellAmount: string; buyAmount: string }>;
+  };
+
+  const pairMap = new Map<string, LivePair>();
+  let fetchError: string | undefined;
+
   try {
-    const res = await fetch(`${baseUrl}/rates?chainId=${CELO_MAINNET_CHAIN_ID}`, {
+    const res = await fetch(`${baseUrl}/rfq/levels?chainId=${CELO_MAINNET_CHAIN_ID}`, {
       headers: getTextileAuthHeaders(),
     });
     if (res.ok) {
-      const json = (await res.json()) as Record<string, unknown>;
-      const entries = Array.isArray(json)
-        ? json
-        : Array.isArray(json.rates)
-          ? json.rates
-          : Array.isArray(json.corridors)
-            ? json.corridors
-            : [];
-
-      for (const entry of entries as Array<Record<string, unknown>>) {
-        const pair = String(entry.corridor ?? entry.pair ?? entry.symbol ?? "").toUpperCase();
-        const rawRate = entry.rate ?? entry.price ?? entry.mid ?? entry.bid ?? entry.ask;
-        if (pair && rawRate !== undefined && rawRate !== null) {
-          liveLadderMap.set(pair, formatRayOrDecimalRate(String(rawRate)));
+      const json = (await res.json()) as { data?: { pairs?: LivePair[] } };
+      for (const pair of json.data?.pairs ?? []) {
+        if (pair.sellToken.toLowerCase() === usdtAddr) {
+          pairMap.set(pair.buyToken.toLowerCase(), pair);
         }
       }
+    } else {
+      fetchError = `Textile FX levels HTTP ${res.status}`;
     }
-  } catch {
-    // Handled per-corridor below
+  } catch (err) {
+    fetchError = err instanceof Error ? err.message : "Textile FX levels unreachable";
   }
 
-  return Promise.all(
-    LOCAL_CORRIDOR_SYMBOLS.map(async (currency): Promise<TextileCorridorRate> => {
-      const token = CELO_TOKENS[currency];
-      const corridor = `USDT-${currency}`;
-      const reverseCorridor = `${currency}-USDT`;
+  return LOCAL_CORRIDOR_SYMBOLS.map((currency): TextileCorridorRate => {
+    const token = CELO_TOKENS[currency];
+    const corridor = `USDT-${currency}`;
+    const pair = pairMap.get(token.address.toLowerCase());
 
-      const direct = liveLadderMap.get(corridor.toUpperCase());
-      if (direct) {
-        return {
-          currency,
-          name: token.name,
-          region: token.region,
-          tokenAddress: token.address,
-          corridor,
-          indicativeRatePerUsdt: direct,
-          available: true,
-          source: "textile_fx_v2_live",
-        };
-      }
-
-      const inverse = liveLadderMap.get(reverseCorridor.toUpperCase());
-      if (inverse && Number(inverse) > 0) {
-        return {
-          currency,
-          name: token.name,
-          region: token.region,
-          tokenAddress: token.address,
-          corridor,
-          indicativeRatePerUsdt: (1 / Number(inverse)).toFixed(4),
-          available: true,
-          source: "textile_fx_v2_live",
-        };
-      }
-
-      // Per-corridor live ladder fallback query
-      try {
-        const ladderRes = await fetch(
-          `${baseUrl}/rates/${encodeURIComponent(corridor)}?chainId=${CELO_MAINNET_CHAIN_ID}`,
-          { headers: getTextileAuthHeaders() }
-        );
-        if (ladderRes.ok) {
-          const data = (await ladderRes.json()) as Record<string, unknown>;
-          const rawRate = data.rate ?? data.price ?? data.mid ?? data.bestBid ?? data.bestAsk;
-          if (rawRate !== undefined && rawRate !== null) {
-            return {
-              currency,
-              name: token.name,
-              region: token.region,
-              tokenAddress: token.address,
-              corridor,
-              indicativeRatePerUsdt: formatRayOrDecimalRate(String(rawRate)),
-              available: true,
-              source: "textile_fx_v2_live",
-            };
-          }
-        }
-      } catch (err) {
-        return {
-          currency,
-          name: token.name,
-          region: token.region,
-          tokenAddress: token.address,
-          corridor,
-          indicativeRatePerUsdt: null,
-          available: false,
-          source: "textile_fx_v2_live",
-          error: err instanceof Error ? err.message : "Live Textile FX rate unavailable",
-        };
-      }
-
+    if (!pair || !pair.levels || pair.levels.length === 0) {
       return {
         currency,
         name: token.name,
@@ -176,12 +127,37 @@ export async function fetchLiveTextileCorridorRates(): Promise<TextileCorridorRa
         tokenAddress: token.address,
         corridor,
         indicativeRatePerUsdt: null,
+        minSellUsdt: null,
+        maxSellUsdt: null,
         available: false,
         source: "textile_fx_v2_live",
-        error: "No live indicative quote currently published on this corridor",
+        error: fetchError ?? "No active maker level currently published on this corridor",
       };
-    })
-  );
+    }
+
+    const top = pair.levels[0];
+    const sellNum = Number(formatUnits(BigInt(top.sellAmount), pair.sellDecimals));
+    const buyNum = Number(formatUnits(BigInt(top.buyAmount), pair.buyDecimals));
+    const rate = sellNum > 0 ? buyNum / sellNum : 0;
+
+    return {
+      currency,
+      name: token.name,
+      region: token.region,
+      tokenAddress: token.address,
+      corridor,
+      indicativeRatePerUsdt:
+        rate > 0 ? (rate >= 100 ? rate.toFixed(2) : rate.toFixed(4)) : null,
+      minSellUsdt: pair.minSellAmount
+        ? Number(formatUnits(BigInt(pair.minSellAmount), pair.sellDecimals)).toFixed(2)
+        : null,
+      maxSellUsdt: pair.maxSellAmount
+        ? Number(formatUnits(BigInt(pair.maxSellAmount), pair.sellDecimals)).toFixed(2)
+        : null,
+      available: rate > 0,
+      source: "textile_fx_v2_live",
+    };
+  });
 }
 
 /**
@@ -190,7 +166,6 @@ export async function fetchLiveTextileCorridorRates(): Promise<TextileCorridorRa
 export function formatRayOrDecimalRate(raw: string): string {
   const trimmed = raw.trim();
   if (/^\d{20,}$/.test(trimmed)) {
-    // RAY 1e27 integer string
     const asBig = BigInt(trimmed);
     const whole = asBig / 10n ** 27n;
     const frac = (asBig % 10n ** 27n).toString().padStart(27, "0").slice(0, 6);
@@ -204,8 +179,50 @@ export function formatRayOrDecimalRate(raw: string): string {
 }
 
 /**
+ * Builds Textile FX v2's canonical EIP-191 `takerProof` message per OpenAPI spec
+ * (valid for 5 minutes; allows keyless firm RFQ requests directly from any wallet).
+ */
+export async function buildTextileEip191TakerProof(params: {
+  takerAddress: Address;
+  takerPrivateKey: Hex;
+  chainId?: number;
+}): Promise<{
+  scheme: "eip191";
+  nonce: Hex;
+  issuedAt: number;
+  signature: Hex;
+}> {
+  const chainId = params.chainId ?? CELO_MAINNET_CHAIN_ID;
+  const nonce = `0x${crypto.randomBytes(32).toString("hex")}` as Hex;
+  const issuedAt = Date.now();
+  const message = [
+    "Textile Taker Control",
+    "Version: 1",
+    "",
+    "Sign to prove you control this wallet so Textile can request a firm",
+    "quote for it. This does not approve any transfer, trade or allowance.",
+    "",
+    `Wallet: ${params.takerAddress.toLowerCase()}`,
+    `Chain: ${chainId}`,
+    `Nonce: ${nonce.toLowerCase()}`,
+    `Issued at: ${issuedAt}`,
+  ].join("\n");
+
+  const account = privateKeyToAccount(params.takerPrivateKey);
+  const signature = await account.signMessage({ message });
+
+  return {
+    scheme: "eip191",
+    nonce,
+    issuedAt,
+    signature,
+  };
+}
+
+/**
  * Requests a live 60-second taker-bound firm RFQ quote from Textile FX v2 (`POST /v2/rfq/request`)
  * to convert USD₮ into the clipper's chosen local stablecoin (`cNGN`, `IDRX`, `wBRL`, `wARS`, `wMXN`, `wCOP`).
+ * Note: Textile FX enforces a $1.00 USD₮ corridor notional floor on Celo Mainnet.
  */
 export async function requestTextileFirmQuote(params: {
   payoutUsdt: number;
@@ -226,60 +243,60 @@ export async function requestTextileFirmQuote(params: {
 
   const body: Record<string, unknown> = {
     chainId: CELO_MAINNET_CHAIN_ID,
-    corridor,
     sellToken,
     buyToken,
     sellAmount: sellAmountAtomic,
     taker: params.takerAddress,
   };
 
-  // Keyless fallback: attach EIP-191 takerProof when TEXTILE_API_KEY is not configured
-  if (!process.env.TEXTILE_API_KEY?.trim() && params.takerPrivateKeyForKeylessProof) {
-    const account = privateKeyToAccount(params.takerPrivateKeyForKeylessProof);
-    const timestamp = Math.floor(Date.now() / 1000);
-    const message = `TextileFX:${CELO_MAINNET_CHAIN_ID}:${corridor}:${sellAmountAtomic}:${params.takerAddress}:${timestamp}`;
-    body.takerProof = {
-      timestamp,
-      signature: await account.signMessage({ message }),
-    };
+  if (process.env.TEXTILE_API_KEY?.trim()) {
+    body.includeAttribution = true;
+    body.builderCodes = [getBuilderCode()];
+  } else if (params.takerPrivateKeyForKeylessProof) {
+    body.takerProof = await buildTextileEip191TakerProof({
+      takerAddress: params.takerAddress,
+      takerPrivateKey: params.takerPrivateKeyForKeylessProof,
+      chainId: CELO_MAINNET_CHAIN_ID,
+    });
   }
 
   const res = await fetch(`${baseUrl}/rfq/request`, {
     method: "POST",
-    headers: getTextileAuthHeaders(),
+    headers: getTextileAuthHeaders({
+      "Idempotency-Key": `clippay_${crypto.randomUUID()}`,
+    }),
     body: JSON.stringify(body),
   });
 
   const payload = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  const dataObj = (payload.data ?? payload) as Record<string, unknown>;
 
   if (!res.ok) {
     throw new Error(
-      `Textile FX RFQ request failed (${res.status}): ${JSON.stringify(payload).slice(0, 300)}`
+      `Textile FX RFQ request failed (${res.status}): ${JSON.stringify(payload).slice(0, 350)}`
     );
   }
 
-  if (payload.status === "no_quote" || payload.error === "no_quote") {
+  if (dataObj.status === "no_quote" || payload.error === "no_quote") {
     throw new Error(
-      `Textile FX returned no_quote for ${params.payoutUsdt} USD₮ -> ${params.targetCurrency}. Makers cannot fill this exact size right now.`
+      `Textile FX returned no_quote (${String(dataObj.reason ?? "no_valid_quote")}) for $${params.payoutUsdt} USD₮ -> ${params.targetCurrency}.`
     );
   }
 
-  const txObj = (payload.transaction ?? payload.tx ?? payload.calldata) as
-    | Record<string, unknown>
-    | undefined;
+  const txs = (dataObj.transactions ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  const swapTx = txs.swap ?? (dataObj.transaction as Record<string, unknown> | undefined);
+  const approvalTxRaw = txs.approval;
 
-  const to = (txObj?.to ??
-    payload.to ??
-    PROTOCOL_CONTRACTS.TEXTILE_LIMIT_ORDER_REACTOR) as Address;
-  const data = (txObj?.data ?? payload.data ?? payload.calldata) as Hex | undefined;
-  if (!data || !data.startsWith("0x")) {
+  const swapData = (swapTx?.data ?? dataObj.data) as Hex | undefined;
+  if (!swapData || !swapData.startsWith("0x")) {
     throw new Error(
-      `Textile FX RFQ response did not include executable LimitOrderReactor calldata: ${JSON.stringify(payload).slice(0, 300)}`
+      `Textile FX RFQ response missing swap calldata: ${JSON.stringify(dataObj).slice(0, 350)}`
     );
   }
 
+  const quoteObj = (dataObj.quote ?? dataObj) as Record<string, unknown>;
   const buyAmountAtomic = String(
-    payload.buyAmount ?? payload.outputAmount ?? payload.amountOut ?? "0"
+    quoteObj.buyAmount ?? dataObj.buyAmount ?? quoteObj.outputAmount ?? "0"
   );
   const buyAmountFormatted = formatUnits(BigInt(buyAmountAtomic), buyDecimals);
   const effectiveRate =
@@ -287,16 +304,15 @@ export async function requestTextileFirmQuote(params: {
       ? (Number(buyAmountFormatted) / params.payoutUsdt).toFixed(4)
       : "0";
 
-  const expiresAtUnix = Number(
-    payload.expiresAt ?? payload.deadline ?? Math.floor(Date.now() / 1000) + 60
-  );
-
-  const spender = (payload.allowanceTarget ??
-    payload.spender ??
-    PROTOCOL_CONTRACTS.PERMIT2) as Address;
+  const deadlineRaw = dataObj.settleBy ?? quoteObj.deadline ?? dataObj.expiresAt;
+  const expiresAtUnix =
+    typeof deadlineRaw === "string" && deadlineRaw.includes("T")
+      ? Math.floor(Date.parse(deadlineRaw) / 1000)
+      : Number(deadlineRaw || Math.floor(Date.now() / 1000) + 60);
 
   return {
-    quoteId: String(payload.quoteId ?? payload.id ?? `rfq_${Date.now()}`),
+    quoteId: String(dataObj.rfqId ?? dataObj.quoteId ?? `rfq_${Date.now()}`),
+    claimToken: dataObj.claimToken ? String(dataObj.claimToken) : null,
     corridor,
     sellToken,
     buyToken,
@@ -305,19 +321,48 @@ export async function requestTextileFirmQuote(params: {
     buyAmountFormatted,
     effectiveRate,
     expiresAtUnix,
+    approvalTx:
+      approvalTxRaw?.to && approvalTxRaw?.data
+        ? {
+            to: approvalTxRaw.to as Address,
+            data: approvalTxRaw.data as Hex,
+            value: BigInt(String(approvalTxRaw.value ?? "0")),
+          }
+        : null,
     tx: {
-      to,
-      data,
-      value: BigInt(String(txObj?.value ?? payload.value ?? "0")),
+      to: (swapTx?.to ?? PROTOCOL_CONTRACTS.TEXTILE_LIMIT_ORDER_REACTOR) as Address,
+      data: swapData,
+      value: BigInt(String(swapTx?.value ?? "0")),
     },
-    spender,
-    raw: payload,
+    spender: (approvalTxRaw?.to ?? PROTOCOL_CONTRACTS.PERMIT2) as Address,
+    raw: dataObj,
   };
 }
 
 /**
+ * Reports a broadcasted swap transaction hash back to Textile FX v2 (`POST /v2/rfq/{id}/submit`).
+ */
+export async function submitTextileRfqTxHash(params: {
+  rfqId: string;
+  claimToken: string | null;
+  txHash: Hex;
+}): Promise<void> {
+  const baseUrl = getTextileBaseUrl();
+  const headers = getTextileAuthHeaders(
+    params.claimToken ? { "X-Rfq-Claim": params.claimToken } : undefined
+  );
+  await fetch(`${baseUrl}/rfq/${encodeURIComponent(params.rfqId)}/submit`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ txHash: params.txHash }),
+  }).catch(() => {
+    // Non-fatal telemetry notification
+  });
+}
+
+/**
  * Builds the atomic Altana Smart Wallet call batch:
- *  1) Approve USD₮ to the Textile FX spender (Permit2 / LimitOrderReactor)
+ *  1) Approve USD₮ (uses Textile's exact approval calldata when provided, else standard approve)
  *  2) Execute the signed Textile FX LimitOrderReactor swap (USD₮ -> local stablecoin)
  *  3) Transfer the exact received local stablecoin directly to the clipper's wallet
  */
@@ -328,21 +373,27 @@ export function buildTextilePayoutBatchCalls(params: {
   const { quote, clipperWalletAddress } = params;
   const nowUnix = Math.floor(Date.now() / 1000);
   if (quote.expiresAtUnix <= nowUnix) {
-    throw new Error(`Textile FX firm quote ${quote.quoteId} has expired (60s window elapsed).`);
+    throw new Error(`Textile FX firm quote ${quote.quoteId} has expired.`);
   }
 
   const sellAmount = BigInt(quote.sellAmountAtomic);
   const buyAmount = BigInt(quote.buyAmountAtomic);
 
-  const approveCall: Call = {
-    to: quote.sellToken,
-    data: encodeFunctionData({
-      abi: erc20Abi,
-      functionName: "approve",
-      args: [quote.spender, sellAmount],
-    }),
-    value: 0n,
-  };
+  const approveCall: Call = quote.approvalTx
+    ? {
+        to: quote.approvalTx.to,
+        data: quote.approvalTx.data,
+        value: quote.approvalTx.value,
+      }
+    : {
+        to: quote.sellToken,
+        data: encodeFunctionData({
+          abi: erc20Abi,
+          functionName: "approve",
+          args: [quote.spender, sellAmount],
+        }),
+        value: 0n,
+      };
 
   const swapCall: Call = {
     to: quote.tx.to,

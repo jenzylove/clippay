@@ -29,6 +29,7 @@ import {
   requestTextileFirmQuote,
   revokeAltanaCampaignSession,
   setupAltanaCampaignSession,
+  submitTextileRfqTxHash,
   testAltanaCapOrAllowlistRejection,
   verifyIncomingSelfAgentRequest,
   X402_CONFIG,
@@ -591,7 +592,8 @@ app.post("/api/claim", async (c) => {
     payoutUsdt: evaluation.payoutUsdt,
     targetCurrency: input.payoutCurrency,
     takerAddress: altanaSession.walletAddress,
-    takerPrivateKeyForKeylessProof: process.env.AGENT_SESSION_PRIVATE_KEY as Hex | undefined,
+    takerPrivateKeyForKeylessProof: (process.env.BRAND_ADMIN_PRIVATE_KEY ||
+      process.env.AGENT_SESSION_PRIVATE_KEY) as Hex | undefined,
   });
 
   // Step 4: Execute atomic swap + local-currency payout strictly via Altana KeyStore session key
@@ -603,6 +605,12 @@ app.post("/api/claim", async (c) => {
   const settlement = await executeAltanaScopedCalls({
     session: altanaSession,
     calls: batchCalls,
+  });
+
+  await submitTextileRfqTxHash({
+    rfqId: quote.quoteId,
+    claimToken: quote.claimToken,
+    txHash: settlement.txHash,
   });
 
   db.updateCampaignSpent(campaign.id, evaluation.payoutUsdt);

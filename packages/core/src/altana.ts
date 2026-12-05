@@ -147,6 +147,12 @@ export async function setupAltanaCampaignSession(
   };
 }
 
+export async function deriveAltanaWalletAddress(adminPrivateKey: Hex): Promise<Address> {
+  const client = createAltanaCeloClient();
+  const wallet = await client.createWallet({ signer: signerFromPrivateKey(adminPrivateKey) });
+  return wallet.address;
+}
+
 /**
  * Reconstructs a live Altana Session from persisted JSON + AGENT_SESSION_PRIVATE_KEY.
  */

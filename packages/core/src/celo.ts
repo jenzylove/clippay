@@ -10,6 +10,7 @@ import {
   createPublicClient,
   createWalletClient,
   erc20Abi,
+  formatEther,
   formatUnits,
   http,
   parseUnits,
@@ -56,6 +57,7 @@ export function getCeloscanAddressUrl(address: string): string {
 
 export interface CeloPublicClient {
   getBlockNumber: () => Promise<bigint>;
+  getBalance: (args: { address: Address }) => Promise<bigint>;
   readContract: <T = unknown>(args: Record<string, unknown>) => Promise<T>;
   getTransaction: (args: { hash: Hex }) => Promise<{ input?: string; to?: string | null } | null>;
   getTransactionReceipt: (args: { hash: Hex }) => Promise<{
@@ -145,6 +147,18 @@ export async function getTokenBalance(
     decimals,
     formatted: formatUnits(raw, decimals),
   };
+}
+
+export function getAddressFromPrivateKey(privateKey: Hex): Address {
+  return privateKeyToAccount(privateKey).address;
+}
+
+export async function getNativeCeloBalance(
+  owner: Address,
+  client: CeloPublicClient = createCeloPublicClient()
+): Promise<{ raw: bigint; formatted: string }> {
+  const raw = await client.getBalance({ address: owner });
+  return { raw, formatted: formatEther(raw) };
 }
 
 export function toAtomicUnits(amount: string | number, decimals: number): bigint {
