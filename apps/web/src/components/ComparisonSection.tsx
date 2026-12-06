@@ -71,7 +71,31 @@ export function ComparisonSection() {
           Their numbers come from the linked pages. Ours are measured on real payouts and shown live, so this table can only get
           more honest.
         </p>
-        <div className="mt-10 overflow-x-auto">
+        {/* Phone: one topic at a time, ClipPay first */}
+        <div className="mt-8 divide-y divide-[#DFE2F7] border-y border-[#DFE2F7] md:hidden">
+          {[...ROWS.map((row, i) => ({ label: row.label, ours: ours[i]?.text, cells: row.cells })),
+            { label: "Stopping clipping farms", ours: "One bonus per real person, checked with Self. Bought views refused. Every refusal is explained.", cells: RIVALS.map(() => ({ text: "Manual review", source: undefined as string | undefined })) },
+          ].map((row) => (
+            <div key={row.label} className="py-5">
+              <p className="font-mono text-[11.5px] uppercase tracking-[0.1em] text-[#6A6F98]">{row.label}</p>
+              <p className="mt-2 text-[15.5px] font-semibold text-[#1C34FF]">ClipPay: {row.ours}</p>
+              <ul className="mt-2 space-y-1 text-[13.5px] text-[#4A4F78]">
+                {row.cells.map((cell, j) => (
+                  <li key={j}>
+                    <span className="font-semibold text-[#0D0F2E]">{RIVALS[j]}:</span> {cell.text}
+                    {cell.source && (
+                      <a href={cell.source} target="_blank" rel="noreferrer" className="ml-1 text-[12px] underline">
+                        source
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-10 hidden overflow-x-auto md:block">
           <table className="w-full min-w-[760px] text-left text-[14px]">
             <thead>
               <tr className="border-b border-[#DFE2F7] text-[12.5px] text-[#6A6F98]">
