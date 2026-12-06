@@ -1074,7 +1074,9 @@ app.get("/api/submissions", (c) => {
   // Judge passes are a demo budget, not real clippers: keep them out of the claims list
   // (speed stats still count them: they are real payouts on the same path)
   const all = db.listSubmissions(campaignId);
-  return c.json({ submissions: c.req.query("all") === "1" ? all : all.filter((s) => s.paidBy !== "judge") });
+  const list = c.req.query("all") === "1" ? all : all.filter((s) => s.paidBy !== "judge");
+  // Never show which judge pass paid
+  return c.json({ submissions: list.map(({ judgePass: _pass, ...rest }) => rest) });
 });
 
 app.get("/api/proofs", (c) => {

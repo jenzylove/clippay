@@ -15,3 +15,5 @@ data/*.png
 .vercel
 .env*
 *.tsbuildinfo
+
+apps/web/data/*.sqlite*

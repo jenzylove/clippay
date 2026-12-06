@@ -152,9 +152,15 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
             disabled
             className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C34FF] px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-[#1428D6] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <ArrowRight className="h-4 w-4" />
-            Create your brand wallet
+            Brand wallets are not open yet
           </button>
+          <p className="text-center text-[13.5px] text-[#0D0F2E]">
+            Want to try the brand side now?{" "}
+            <a href="/judge" className="font-semibold text-[#1C34FF] underline">
+              Post a test bounty on the judge page
+            </a>
+            .
+          </p>
           <p className="text-center text-[12.5px] text-[#6A6F98]">
             Your budget stays in your own wallet. ClipPay only gets a capped key to pay clippers from it, and you can take
             that key back at any time.
