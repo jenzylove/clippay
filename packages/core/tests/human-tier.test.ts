@@ -192,3 +192,12 @@ describe("Loopholes closed after the Dec 6 review", () => {
     expect(res.metrics.postBonusUsdt).toBe(0);
   });
 });
+
+describe("X clips", () => {
+  it("recognises X and Twitter links as their own platform", async () => {
+    const { detectPlatform } = await import("../src/socialVideo.js");
+    expect(detectPlatform("https://x.com/someone/status/2128573503548936272")).toBe("x");
+    expect(detectPlatform("https://twitter.com/someone/status/2128573503548936272")).toBe("x");
+    expect(detectPlatform("https://www.youtube.com/shorts/abcdefghijk")).toBe("youtube");
+  });
+});

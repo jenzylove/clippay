@@ -12,7 +12,7 @@ export function GET() {
       schema: "erc-8004-agent-discovery-v1",
       name: "ClipPay",
       description:
-        "Clipping bounties for Shorts, TikTok and Reels: the agent reads real views and pays Self verified clippers in their own currency on Celo.",
+        "Clipping bounties for Shorts, TikTok, Reels and X: the agent reads real views and pays Self verified clippers in their own currency on Celo.",
       homepage: baseUrl,
       chainId: CELO_MAINNET_CHAIN_ID,
       network: "celo-mainnet",
@@ -26,7 +26,7 @@ export function GET() {
       },
       payments: {
         protocol: "x402",
-        role: "buyer: the agent pays per read for TikTok and Instagram view data, with a 1 cent ceiling per read",
+        role: "buyer: the agent pays per read on buy for TikTok, Instagram and X view data, with a 1 cent ceiling per read",
         settlementEngine: "Textile FX v2 RFQ (USD₮ -> cNGN, IDRX, wBRL, wARS, wMXN, wCOP)",
         vaultGuardrails: "Altana KeyStore non-custodial session keys with per-tx & daily caps",
       },

@@ -24,7 +24,7 @@ export function SiteFooter({ builderCode }: Props) {
               <span className="font-display text-[19px] font-bold text-[#0D0F2E]">ClipPay</span>
             </Link>
             <p className="mt-4 max-w-[340px] text-[15px] leading-relaxed text-[#4A4F78]">
-              Every view pays you. Clip for a brand on Shorts, TikTok or Reels and get paid in naira, rupiah, real or peso.
+              Every view pays you. Clip for a brand on Shorts, TikTok, Reels or X and get paid in naira, rupiah, real or peso.
             </p>
             <Link
               href="/judge"

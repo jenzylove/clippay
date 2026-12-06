@@ -729,7 +729,7 @@ async function settleClip(input: SettleInput): Promise<SettleResult> {
     db.recordProof({
       id: `prf_${crypto.randomUUID().slice(0, 8)}`,
       category: "agent_data_purchase",
-      label: `Agent paid $${video.dataPayment.usd} over x402 to read ${video.platform === "tiktok" ? "a TikTok" : "an Instagram Reel"} live`,
+      label: `Agent paid $${video.dataPayment.usd} over x402 to read ${video.platform === "tiktok" ? "a TikTok" : video.platform === "x" ? "an X post" : "an Instagram Reel"} live`,
       txHash: video.dataPayment.txHash,
       celoscanUrl: getCeloscanTxUrl(video.dataPayment.txHash),
       erc8021Verified: false,

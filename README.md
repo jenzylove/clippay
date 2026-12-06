@@ -28,8 +28,8 @@ wBRL or wARS, seconds after the views are real.
 
 **Watch the 3 minute demo:** [youtu.be/aJPxPSh4AxI](https://youtu.be/aJPxPSh4AxI), a real payout on Celo mainnet on camera.
 
-A brand posts a bounty: make short clips that mention us, paid per 1,000 views. A clipper posts a YouTube Short, TikTok
-or Instagram Reel and pastes the link. An agent reads the live views, checks the clip is really theirs and really about
+A brand posts a bounty: make short clips that mention us, paid per 1,000 views. A clipper posts a YouTube Short, TikTok,
+Instagram Reel or X video post and pastes the link. An agent reads the live views, checks the clip is really theirs and really about
 the brand, swaps the brand's USD₮ into the clipper's currency at a firm Textile FX quote, and pays from the brand's own
 wallet through an Altana key that can spend at most $10 a day. The money sits in the brand's wallet, not in a ClipPay account.
 
@@ -42,7 +42,7 @@ wallet through an Altana key that can spend at most $10 a day. The money sits in
 > Brand self serve wallets are not open yet, and the Post a bounty button says so. Creating a campaign needs the
 > brand admin token. The live bounty is ClipPay's own.
 >
-> Live today: the clip reads (YouTube, TikTok, Instagram), every check, Self verification, Textile FX quotes, Altana
+> Live today: the clip reads (YouTube, TikTok, Instagram, X), every check, Self verification, Textile FX quotes, Altana
 > capped payouts, the durable ledger and the daily cron that checks claimed clips again.
 
 ## Judges: start here
@@ -52,7 +52,7 @@ The judge pass is in the submission form. It is never written in this repo.
 | Path | What you see | Minutes |
 |---|---|---|
 | [/judge](https://clippay-jet.vercel.app/judge), step 1 | You are the brand. Set the word clips must mention, then see your test bounty and the key limits: $10 a day, an end date, and a key switched off on chain. 10 allowed contracts, the expiry. | 1 |
-| [/judge](https://clippay-jet.vercel.app/judge), step 2 | You are the clipper. Paste any public Short, TikTok or Reel that mentions your word, pick a currency and a wallet. Every check runs live. The pass waives only the ownership code. You get $1 in your currency with a Celoscan link. | 1 |
+| [/judge](https://clippay-jet.vercel.app/judge), step 2 | You are the clipper. Paste any public Short, TikTok, Reel or X video post that mentions your word, pick a currency and a wallet. Every check runs live. The pass waives only the ownership code. You get $1 in your currency with a Celoscan link. | 1 |
 | [/judge](https://clippay-jet.vercel.app/judge), step 3 | Try to cheat. The agent reads a popular Short with millions of views that never says your word, and refuses it. This is a dry run, so nothing moves. | 0.5 |
 | [/proof](https://clippay-jet.vercel.app/proof) | Every payout, data purchase, key grant and key revoke, each with its transaction. | 1 |
 | [/studio](https://clippay-jet.vercel.app/studio) | The real clipper flow: your code from your wallet, Self verification, preview, claim. | 2 |
@@ -112,9 +112,11 @@ Without Self one person with ten wallets would collect ten times.
 
 ### x402: the agent buys its own data
 
-YouTube views are read from the YouTube Data API. TikTok and Instagram have no free public API, so the agent buys
-each read over x402 from its own data wallet, signing an EIP 3009 USDC authorization. About half a cent a read.
+YouTube views are read from the YouTube Data API. TikTok, Instagram and X have no free public API for this, so the agent
+buys each read on buy over x402 from its own data wallet, signing an EIP 3009 USDC authorization. About half a cent a read.
 Without x402 the agent could only pay YouTube clippers.
+
+- Proof: [the agent paid $0.005 on buy to read an X video post](https://celoscan.io/tx/0x2b2f0fc6ae301ce1cb34d5e450064b370f3b29c33b00cdd964d65f90e2d7999d)
 
 - The paid call: [`packages/core/src/paidData.ts:33`](packages/core/src/paidData.ts#L33), the EIP 3009 signature at [`:57`](packages/core/src/paidData.ts#L57)
 - One reader for every platform: [`packages/core/src/socialVideo.ts:38`](packages/core/src/socialVideo.ts#L38)
@@ -145,7 +147,7 @@ Without x402 the agent could only pay YouTube clippers.
 flowchart LR
   A[Clip link] --> B{Platform}
   B -->|YouTube| C[YouTube Data API]
-  B -->|TikTok, Reels| D[Paid read over x402]
+  B -->|TikTok, Reels, X| D[Paid read over x402]
   C --> E[Checks: code, brand word, 3 min, engagement, injection]
   D --> E
   E --> F[Self tier: nullifier, cap, bonus]

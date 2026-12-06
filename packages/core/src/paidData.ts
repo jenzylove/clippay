@@ -3,7 +3,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import type { Hex } from "viem";
 
 /**
- * The agent's paid data reads (TikTok, Instagram) through the usebuy gateway, paid per call over x402 v1
+ * The agent's paid data reads (TikTok, Instagram, X) through the usebuy gateway, paid per call over x402 v1
  * from a small dedicated data budget wallet. Each read costs about half a cent.
  */
 

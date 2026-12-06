@@ -34,7 +34,7 @@ interface PreviewResp {
 const FAQS = [
   {
     q: "How do I start earning as a clipper?",
-    a: "Enter your Celo wallet to get your code, add the code and the brand tag to the caption of your Short, TikTok or Reel, then paste the link. Verify once with Self, a passport scan, and you get a one time $1 bonus, then every clip earns from its new views.",
+    a: "Enter your Celo wallet to get your code, add the code and the brand tag to the caption of your Short, TikTok, Reel or X post, then paste the link. Verify once with Self, a passport scan, and you get a one time $1 bonus, then every clip earns from its new views.",
   },
   {
     q: "How do brands or YouTubers request clips?",
@@ -222,7 +222,7 @@ export function LandingSections({ campaigns }: Props) {
             <AnimatedStep
               index="01"
               title="Pick an open bounty and post your Short"
-              summary="Get your code from your wallet and add it to the caption of a Short, TikTok or Reel you posted."
+              summary="Get your code from your wallet and add it to the caption of a Short, TikTok, Reel or X post you made."
               open={openStep === 0}
               onToggle={() => setOpenStep(openStep === 0 ? -1 : 0)}
             >
@@ -265,7 +265,7 @@ export function LandingSections({ campaigns }: Props) {
             <AnimatedStep
               index="02"
               title="Paste your link and the agent checks it live"
-              summary="The agent reads the live views on YouTube, TikTok or Instagram, checks your code matches your wallet, and pays new views only."
+              summary="The agent reads the live views on YouTube, TikTok, Instagram or X, checks your code matches your wallet, and pays new views only."
               open={openStep === 1}
               onToggle={() => setOpenStep(openStep === 1 ? -1 : 1)}
             >

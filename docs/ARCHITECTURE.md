@@ -18,7 +18,7 @@ sequenceDiagram
   C->>A: clip link, wallet, currency
   A->>L: take the lock, load the ledger
   A->>P: read views, likes, caption, length
-  Note over A,P: TikTok and Reels: the agent pays for the read over x402
+  Note over A,P: TikTok, Reels and X: the agent pays for the read over x402
   A->>S: getHumanNullifier for the wallet's Self agent
   A->>A: evaluateClipSubmission (plain code, no model)
   A->>T: firm RFQ quote, USD₮ to local stablecoin
@@ -40,7 +40,7 @@ a `finally`, so a payout that already settled is never forgotten, even when the 
 [`packages/core/src/socialVideo.ts:38`](../packages/core/src/socialVideo.ts#L38) picks the platform from the link.
 
 - YouTube: the YouTube Data API, free, with the video length and the channel's age and subscribers.
-- TikTok and Instagram: a paid data gateway. The first call returns HTTP 402 with the price. The agent signs an EIP 3009
+- TikTok, Instagram and X: the buy data gateway. The first call returns HTTP 402 with the price. The agent signs an EIP 3009
   `TransferWithAuthorization` for Celo USDC from its own small data wallet and sends it in the `X-PAYMENT` header
   ([`packages/core/src/paidData.ts:33`](../packages/core/src/paidData.ts#L33)). Each read costs about half a cent and
   is saved as a proof with its transaction.

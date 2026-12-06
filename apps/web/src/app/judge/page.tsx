@@ -20,7 +20,7 @@ const CELO_EXAMPLES = [
   { title: "Why Celo? Hear it from the community", url: "https://www.youtube.com/shorts/WW5Sx41bTJs" },
 ];
 
-const PLATFORM_NAME: Record<string, string> = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram" };
+const PLATFORM_NAME: Record<string, string> = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", x: "X" };
 
 interface Brand {
   walletAddress: string;
@@ -135,7 +135,7 @@ export default function JudgePage() {
           Brands pay for views. Clippers get paid in their own money.
         </h1>
         <ul className="mt-9 border-b-[3px] border-[#0D0F2E]">
-          <Bullet n={1} tag="Live views">Reads every clip on YouTube, TikTok and Reels, and pays for TikTok and Reels data itself over x402</Bullet>
+          <Bullet n={1} tag="Live views">Reads every clip on YouTube, TikTok, Reels and X, and buys the TikTok, Reels and X data itself over x402 on buy</Bullet>
           <Bullet n={2} tag="Textile FX">Swaps dollars into naira, rupiah, real or peso at the live rate</Bullet>
           <Bullet n={3} tag="Altana">Pays from a brand key with a ${pct} a day limit. ClipPay never holds the money</Bullet>
           <Bullet n={4} tag="Self">Only people a passport scan proves are real get paid, with one daily limit per person across all their wallets</Bullet>
@@ -198,7 +198,7 @@ export default function JudgePage() {
           <section id="stage" className="mt-8 scroll-mt-24">
             <Eyebrow n="2" text="You are the clipper" />
             <p className="mt-2 text-[14px] text-[#4A4F78]">
-              Bring a Short, TikTok or Reel that mentions <b>{word}</b>. Real clippers also prove the clip is theirs with a code in
+              Bring a Short, TikTok, Reel or X video post that mentions <b>{word}</b>. Real clippers also prove the clip is theirs with a code in
               the caption; your judge pass skips only that step.
             </p>
 

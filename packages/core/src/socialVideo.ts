@@ -3,10 +3,10 @@ import { fetchLiveYouTubeVideo, type YouTubeVideoMetrics } from "./youtube.js";
 
 /**
  * One reader for every platform a clipper posts on. YouTube is read free from the YouTube Data API;
- * TikTok and Instagram are read live through usebuy, and the agent pays for each read itself over x402.
+ * TikTok, Instagram and X are read live through buy (usebuy), and the agent pays for each read itself over x402.
  */
 
-export type ClipPlatform = "youtube" | "tiktok" | "instagram";
+export type ClipPlatform = "youtube" | "tiktok" | "instagram" | "x";
 
 export interface LiveClip extends YouTubeVideoMetrics {
   platform: ClipPlatform;
@@ -28,6 +28,7 @@ export function detectPlatform(url: string): ClipPlatform | null {
   if (host === "youtube.com" || host === "youtu.be") return "youtube";
   if (host === "tiktok.com" || host.endsWith(".tiktok.com")) return "tiktok";
   if (host === "instagram.com") return "instagram";
+  if (host === "x.com" || host === "twitter.com") return "x";
   return null;
 }
 
@@ -37,10 +38,7 @@ const CACHE_MS = 5 * 60_000;
 
 export async function fetchLiveClip(url: string): Promise<LiveClip> {
   const platform = detectPlatform(url);
-  if (!platform && /(^|\/\/)(www\.)?(x|twitter)\.com\//i.test(url.trim())) {
-    throw new Error("X posts are not supported yet. Paste a YouTube Short, TikTok or Instagram Reel.");
-  }
-  if (!platform) throw new Error("Paste a YouTube Short, TikTok or Instagram Reel link.");
+  if (!platform) throw new Error("Paste a YouTube Short, TikTok, Instagram Reel or X post link.");
   const key = (() => {
     try {
       const u = new URL(url.trim());
@@ -59,6 +57,8 @@ export async function fetchLiveClip(url: string): Promise<LiveClip> {
     clip = { ...v, platform, ownerBio: "", dataPayment: null };
   } else if (platform === "tiktok") {
     clip = await readTikTok(url);
+  } else if (platform === "x") {
+    clip = await readX(url);
   } else {
     clip = await readInstagram(url);
   }
@@ -122,6 +122,63 @@ async function readInstagram(url: string): Promise<LiveClip> {
     ownerBio: String(owner.biography ?? ""),
     dataPayment: { usd: data.payment?.usd ?? "0.005", txHash: data.transaction ?? null },
   };
+}
+
+async function readX(url: string): Promise<LiveClip> {
+  const id = /\/status(?:es)?\/(\d{5,25})/.exec(url.trim())?.[1];
+  if (!id) throw new Error("Paste the link to the X post itself, the one that ends in /status/ and a number.");
+  const { data } = await paidGatewayCall<Paid<Record<string, any>>>(
+    `${GW}/x/tools/tikhub-api-v1-twitter-web-fetch-tweet-detail`,
+    { queryParams: { tweet_id: id } }
+  );
+  const t = data.output ?? {};
+  if (!t.text && !t.display_text) throw new Error("We could not find that X post. Check that the link is right and the account is public.");
+  const durationMs = findNumber(t, "duration_millis");
+  if (!durationMs) throw new Error("That X post has no video. Paste the post that has your clip in it.");
+  const author = (t.author ?? {}) as Record<string, any>;
+  const text = decodeEntities(String(t.display_text ?? t.text ?? ""));
+  const created = Date.parse(String(t.created_at ?? ""));
+  return {
+    platform: "x",
+    videoId: `x:${id}`,
+    url: `https://x.com/${author.screen_name ?? "i"}/status/${id}`,
+    title: text.slice(0, 100),
+    description: text,
+    channelId: `x:${author.rest_id ?? author.screen_name ?? ""}`,
+    channelTitle: author.screen_name ? `@${author.screen_name}` : String(author.name ?? ""),
+    publishedAt: Number.isFinite(created) ? new Date(created).toISOString() : new Date(0).toISOString(),
+    thumbnailUrl: String(findString(t, "media_url_https") ?? author.image ?? ""),
+    viewCount: Number(t.views) || 0,
+    likeCount: Number(t.likes) || 0,
+    commentCount: Number(t.replies) || 0,
+    durationSeconds: Math.round(durationMs / 1000),
+    ownerBio: "",
+    dataPayment: { usd: data.payment?.usd ?? "0.005", txHash: data.transaction ?? null },
+  };
+}
+
+function decodeEntities(s: string): string {
+  return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+}
+
+function findNumber(o: unknown, key: string, depth = 0): number | null {
+  if (!o || typeof o !== "object" || depth > 8) return null;
+  for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+    if (k === key && Number(v) > 0) return Number(v);
+    const found = findNumber(v, key, depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+
+function findString(o: unknown, key: string, depth = 0): string | null {
+  if (!o || typeof o !== "object" || depth > 8) return null;
+  for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+    if (k === key && typeof v === "string" && v) return v;
+    const found = findString(v, key, depth + 1);
+    if (found) return found;
+  }
+  return null;
 }
 
 /** The post object sits at different depths depending on the provider response. */

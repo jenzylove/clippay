@@ -196,7 +196,7 @@ export function ClaimPayoutTab({
     setClaimResult(null);
     const targetUrl = (urlOverride ?? videoUrl).trim();
     if (!targetUrl) {
-      setError("Paste the link to your Short, TikTok or Reel first.");
+      setError("Paste the link to your Short, TikTok, Reel or X post first.");
       return;
     }
     setPreviewLoading(true);
@@ -254,7 +254,7 @@ export function ClaimPayoutTab({
       <p className="text-[12px] font-semibold text-[#1C34FF]">Try it yourself in two minutes</p>
       <ol className="mt-3 grid gap-3 text-[14px] leading-relaxed text-[#2C3160] sm:grid-cols-4">
         <li><strong className="text-[#0D0F2E]">1.</strong> Open this in MiniPay, or enter any Celo wallet. You get your code.</li>
-        <li><strong className="text-[#0D0F2E]">2.</strong> Add the code and <strong>{selectedCampaign?.requiredTag ?? "@celo"}</strong> to the caption of any YouTube Short, TikTok or Instagram Reel you posted. On TikTok or Instagram you can put the code in your bio instead.</li>
+        <li><strong className="text-[#0D0F2E]">2.</strong> Add the code and <strong>{selectedCampaign?.requiredTag ?? "@celo"}</strong> to the caption of any YouTube Short, TikTok, Instagram Reel or X video post you made. On TikTok or Instagram you can put the code in your bio instead.</li>
         <li><strong className="text-[#0D0F2E]">3.</strong> Paste the Short&apos;s link and press Preview to see the live check.</li>
         <li><strong className="text-[#0D0F2E]">4.</strong> Press pay. The agent swaps dollars into your currency and sends it to your wallet.</li>
       </ol>
@@ -391,7 +391,7 @@ export function ClaimPayoutTab({
         )}
 
         <div className="space-y-1.5">
-          <label className="text-[13px] font-semibold text-[#0D0F2E]">Link to your Short, TikTok or Reel</label>
+          <label className="text-[13px] font-semibold text-[#0D0F2E]">Link to your Short, TikTok, Reel or X post</label>
           <div className="flex gap-2.5">
             <input
               type="url"
