@@ -1,6 +1,6 @@
 /**
  * One tagged transaction sent directly by the agent wallet (0xEBCd…28da), so the hackathon checker sees the issued
- * attribution tag on a tx whose sender is the agent wallet. Zero value, to itself: it moves no money, only pays gas.
+ * attribution tag on a tx whose sender is the agent wallet. Zero value, to the dead address (the wallet itself is a 7702 smart wallet and rejects unknown calldata): it moves no money, only pays gas.
  * Run from packages/core: DOTENV_CONFIG_PATH=../../.env npx tsx scripts/tagged-hello.ts
  */
 import "dotenv/config";
@@ -16,6 +16,6 @@ const wallet = createWalletClient({ account, chain: celo, transport });
 const pub = createPublicClient({ chain: celo, transport });
 
 const data = toDataSuffix(TAG) as Hex;
-const hash = await wallet.sendTransaction({ to: account.address, value: 0n, data } as never);
+const hash = await wallet.sendTransaction({ to: "0x000000000000000000000000000000000000dEaD", value: 0n, data } as never);
 const receipt = await pub.waitForTransactionReceipt({ hash });
 console.log(JSON.stringify({ from: account.address, tag: TAG, hash, status: receipt.status, block: receipt.blockNumber.toString() }));
