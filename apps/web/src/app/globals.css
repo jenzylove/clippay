@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-display: "Darker Grotesque", "Chivo", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Darker Grotesque", "Chivo", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Clash Display", "Chivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Switzer", "Chivo", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Red Hat Mono", "Chivo Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -13,9 +13,13 @@
 body {
   background: #ffffff;
   color: #0d0f2e;
-  font-weight: 500;
-  /* Darker Grotesque has a small x-height; this keeps body copy readable at its set size. */
-  font-size-adjust: 0.5;
+  font-weight: 400;
+}
+
+/* Clash Display is already tight: undo the old negative tracking so headings never cram */
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em !important;
 }
 
 .font-display {
