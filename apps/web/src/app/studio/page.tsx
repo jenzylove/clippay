@@ -92,15 +92,7 @@ function StudioContent() {
 
   return (
     <div className="min-h-screen bg-white text-[#0D0E11]">
-      <TopNav
-        rightSlot={
-          health?.rpcHealthy && health.blockNumber ? (
-            <span className="hidden font-mono text-[12px] text-[#5C6270] sm:inline">
-              Block #{Number(health.blockNumber).toLocaleString()}
-            </span>
-          ) : null
-        }
-      />
+      <TopNav />
 
       <main className="mx-auto max-w-[1280px] px-6 py-12 sm:px-10">
         {/* Studio Header & Hairline Tabs */}
@@ -110,8 +102,7 @@ function StudioContent() {
               ClipPay Studio
             </h1>
             <p className="mt-1.5 text-[15.5px] text-[#525866]">
-              Browse open clipping bounties, claim instant local payouts, or fund a capped creator
-              vault.
+              Get paid in your own currency for Shorts, or get Shorts made about you.
             </p>
           </div>
 
@@ -126,28 +117,29 @@ function StudioContent() {
               Post a bounty
             </TabPill>
             <TabPill active={tab === "lab"} onClick={() => setTab("lab")}>
-              Guardrail lab
+              Safety tests
             </TabPill>
           </div>
         </div>
 
         {/* Live Single-Line Rates & Vault Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#ECEEF2] py-4 font-mono text-[12.5px] text-[#525866]">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#ECEEF2] py-4 text-[13px] text-[#525866]">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
-            <span>
-              Vault{" "}
-              <strong className="font-semibold text-[#0D0E11]">
-                {health?.altana.usdtBalance
-                  ? `$${Number(health.altana.usdtBalance).toFixed(2)} USD₮`
-                  : "Active"}
-              </strong>
-            </span>
+            {health?.altana.usdtBalance && (
+              <span>
+                Bounty money ready to pay{" "}
+                <strong className="font-semibold text-[#0D0E11]">
+                  ${Number(health.altana.usdtBalance).toFixed(2)}
+                </strong>
+              </span>
+            )}
+            {liveRates.length > 0 && <span className="text-[#7A8191]">Today, $1 gets you</span>}
             {liveRates.map((r) => (
               <span key={r.currency}>
-                {r.currency}{" "}
                 <strong className="font-semibold text-[#15803D]">
-                  {r.indicativeRatePerUsdt}
-                </strong>
+                  {Number(r.indicativeRatePerUsdt).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                </strong>{" "}
+                {r.currency}
               </span>
             ))}
           </div>
@@ -164,8 +156,7 @@ function StudioContent() {
 
         {apiOffline && (
           <div className="mt-6 border-l-2 border-[#E63946] bg-[#FEF2F2] px-4 py-3 text-[14px] text-[#991B1B]">
-            ClipPay API is temporarily unreachable. Refresh the page or check{" "}
-            <code className="font-mono">/api/health</code>.
+            ClipPay is not reachable right now. Please refresh the page in a moment.
           </div>
         )}
 
@@ -173,7 +164,7 @@ function StudioContent() {
         <div className="py-10">
           {tab === "bounties" && (
             <OpenBountiesBoard
-              campaigns={campaigns}
+              campaigns={activeCampaigns}
               onClip={handleSelectBountyToClip}
               onPostBounty={() => setTab("launch")}
             />
@@ -248,7 +239,7 @@ function OpenBountiesBoard({
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-[#E63946]">
-            Live clipping marketplace
+            Open bounties
           </p>
           <h2 className="mt-1.5 font-display text-[26px] font-extrabold tracking-[-0.03em] text-[#0D0E11]">
             Pick a video, cut a Short, get paid per 1,000 views.
@@ -312,7 +303,7 @@ function OpenBountiesBoard({
                       }`}
                     >
                       <ShieldCheck className="h-3 w-3" />
-                      {isActive ? "Vault funded & active" : camp.sessionStatus}
+                      {isActive ? "Funded" : "Paused"}
                     </span>
                     <span className="rounded-full bg-[#F7F8FA] px-2.5 py-0.5 font-mono text-[11.5px] text-[#525866]">
                       Tag: {camp.requiredTag}

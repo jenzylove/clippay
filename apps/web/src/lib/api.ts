@@ -54,13 +54,15 @@ export interface Campaign {
   spentUsdt: number;
   altanaWalletAddress: string;
   altanaSessionId: string;
-  sessionStatus: "active" | "revoked" | "expired";
+  sessionStatus: "active" | "revoked" | "expired" | "awaiting_funds";
   expiryUnix: number;
   allowPreExistingVideo: boolean;
   createdAt: string;
   postBonusUsdt?: number;
   minChannelAgeDays?: number;
   minChannelSubscribers?: number;
+  funderWallet?: string;
+  fundingTxHash?: string;
 }
 
 export interface Submission {

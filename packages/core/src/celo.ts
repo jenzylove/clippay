@@ -71,6 +71,9 @@ export interface CeloPublicClient {
     status: string;
     logs: readonly { address: Address; topics: readonly Hex[]; data: Hex }[];
   }>;
+  getLogs: (args: Record<string, unknown>) => Promise<
+    Array<{ transactionHash: Hex | null; args: { from?: Address; to?: Address; value?: bigint } }>
+  >;
 }
 
 export function createCeloPublicClient(): CeloPublicClient {

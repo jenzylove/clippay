@@ -50,13 +50,17 @@ export interface CampaignRecord {
   spentUsdt: number;
   altanaWalletAddress: string;
   altanaSessionId: string;
-  sessionStatus: "active" | "revoked" | "expired";
+  sessionStatus: "active" | "revoked" | "expired" | "awaiting_funds";
   expiryUnix: number;
   allowPreExistingVideo: boolean;
   createdAt: string;
   postBonusUsdt?: number;
   minChannelAgeDays?: number;
   minChannelSubscribers?: number;
+  /** Outside brand funding: the wallet the brand pays from, and the deposit that made it live */
+  funderWallet?: string;
+  fundingFromBlock?: string;
+  fundingTxHash?: string;
 }
 
 export interface SubmissionRecord {
@@ -97,7 +101,8 @@ export interface ProofRecord {
     | "altana_session_grant"
     | "altana_cap_revert"
     | "altana_session_revoke"
-    | "self_bot_block";
+    | "self_bot_block"
+    | "brand_funding";
   label: string;
   txHash: string | null;
   celoscanUrl: string | null;
@@ -472,7 +477,26 @@ export class ClipPayDatabase {
       .run(deltaUsdt, id);
   }
 
-  setCampaignSessionStatus(id: string, status: "active" | "revoked" | "expired"): void {
+  /** Brands that fund their own bounty: mark it live once their deposit is seen on chain. */
+  markCampaignFunded(id: string, fundingTxHash: string): void {
+    const c = this.memCampaigns.get(id);
+    if (c) {
+      c.sessionStatus = "active";
+      c.fundingTxHash = fundingTxHash;
+    }
+  }
+
+  /** Drop unfunded requests older than a day so the ledger stays small. */
+  pruneUnfundedRequests(maxAgeMs = 24 * 60 * 60 * 1000): void {
+    const now = Date.now();
+    for (const [id, c] of this.memCampaigns) {
+      if (c.sessionStatus === "awaiting_funds" && now - Date.parse(c.createdAt) > maxAgeMs) {
+        this.memCampaigns.delete(id);
+      }
+    }
+  }
+
+  setCampaignSessionStatus(id: string, status: CampaignRecord["sessionStatus"]): void {
     if (!this.db) {
       const c = this.memCampaigns.get(id);
       if (c) c.sessionStatus = status;

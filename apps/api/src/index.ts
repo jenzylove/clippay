@@ -436,6 +436,129 @@ app.post("/api/campaigns/:id/revoke", async (c) => {
 });
 
 // -----------------------------------------------------------------------------
+// Bounties funded by an outside brand
+// 1) the brand posts a brief and the wallet it will pay from
+// 2) it sends the budget in USD₮ on Celo to the bounty wallet
+// 3) the agent sees that transfer on chain and turns the bounty on
+// -----------------------------------------------------------------------------
+const bountyRequestSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  brandName: z.string().trim().min(2).max(80),
+  link: z.string().trim().url(),
+  requiredTag: z.string().trim().min(2).max(40),
+  ratePer1kUsdt: z.number().min(0.5).max(20),
+  maxPerClipUsdt: z.number().min(1).max(50),
+  totalBudgetUsdt: z.number().min(5).max(1000),
+  expiryDays: z.union([z.literal(7), z.literal(14), z.literal(30)]),
+  funderWallet: z.string().regex(/^0x[a-fA-F0-9]{40}$/),
+});
+
+const USDT_TRANSFER_EVENT = {
+  type: "event",
+  name: "Transfer",
+  inputs: [
+    { indexed: true, name: "from", type: "address" },
+    { indexed: true, name: "to", type: "address" },
+    { indexed: false, name: "value", type: "uint256" },
+  ],
+} as const;
+
+app.post("/api/bounty-requests", async (c) => {
+  const parsed = bountyRequestSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Please check the fields and try again.", issues: parsed.error.issues }, 400);
+  }
+  const input = parsed.data;
+  if (input.maxPerClipUsdt > input.totalBudgetUsdt) {
+    return c.json({ error: "The most one Short can earn cannot be more than the whole budget." }, 400);
+  }
+  const vault = (process.env.ALTANA_WALLET_ADDRESS?.trim() ?? "") as Address;
+  if (!vault) return c.json({ error: "Bounties cannot be funded right now. Please try again later." }, 503);
+
+  db.pruneUnfundedRequests();
+  const pending = db.listCampaigns().filter((x) => x.sessionStatus === "awaiting_funds");
+  if (pending.length >= 50) {
+    return c.json({ error: "Too many bounties are waiting for funds. Please try again later." }, 429);
+  }
+
+  const startBlock = await createCeloPublicClient().getBlockNumber();
+  const tag = input.requiredTag.startsWith("@") || input.requiredTag.startsWith("#")
+    ? input.requiredTag
+    : `@${input.requiredTag}`;
+  const campaign = db.createCampaign({
+    id: `camp_${crypto.randomUUID().slice(0, 8)}`,
+    title: input.title,
+    brandName: input.brandName,
+    sourceVideoUrl: input.link,
+    requiredTag: tag,
+    ratePer1kUsdt: input.ratePer1kUsdt,
+    maxPerClipUsdt: input.maxPerClipUsdt,
+    totalBudgetUsdt: input.totalBudgetUsdt,
+    altanaWalletAddress: vault,
+    altanaSessionId: "env_session",
+    expiryUnix: Math.floor(Date.now() / 1000) + input.expiryDays * 86400,
+    allowPreExistingVideo: true,
+    postBonusUsdt: 0,
+    funderWallet: input.funderWallet,
+    fundingFromBlock: startBlock.toString(),
+  });
+  db.setCampaignSessionStatus(campaign.id, "awaiting_funds");
+
+  return c.json(
+    {
+      campaign: db.getCampaign(campaign.id),
+      payTo: vault,
+      amountUsdt: input.totalBudgetUsdt,
+      token: CELO_TOKENS.USDT.address,
+    },
+    201
+  );
+});
+
+app.post("/api/bounty-requests/:id/check", async (c) => {
+  const campaign = db.getCampaign(c.req.param("id"));
+  if (!campaign) return c.json({ error: "We could not find that bounty." }, 404);
+  if (campaign.sessionStatus === "active") return c.json({ funded: true, campaign });
+  if (campaign.sessionStatus !== "awaiting_funds" || !campaign.funderWallet || !campaign.fundingFromBlock) {
+    return c.json({ funded: false, campaign });
+  }
+
+  const client = createCeloPublicClient();
+  const latest = await client.getBlockNumber();
+  const start = BigInt(campaign.fundingFromBlock);
+  const need = BigInt(Math.round(campaign.totalBudgetUsdt * 1_000_000));
+  const STEP = 5_000n;
+  let found: string | null = null;
+  for (let to = latest; to >= start && !found; to -= STEP) {
+    const from = to - STEP + 1n > start ? to - STEP + 1n : start;
+    const logs = await client.getLogs({
+      address: CELO_TOKENS.USDT.address,
+      event: USDT_TRANSFER_EVENT,
+      args: { from: campaign.funderWallet as Address, to: campaign.altanaWalletAddress as Address },
+      fromBlock: from,
+      toBlock: to,
+    });
+    const hit = logs.find((l) => (l.args.value ?? 0n) >= need);
+    if (hit?.transactionHash) found = hit.transactionHash;
+    if (from === start) break;
+  }
+
+  if (!found) return c.json({ funded: false, campaign });
+
+  db.markCampaignFunded(campaign.id, found);
+  db.recordProof({
+    id: `prf_${crypto.randomUUID().slice(0, 8)}`,
+    category: "brand_funding",
+    label: `${campaign.brandName} funded "${campaign.title}" with $${campaign.totalBudgetUsdt} USD₮`,
+    txHash: found,
+    celoscanUrl: getCeloscanTxUrl(found),
+    erc8021Verified: false,
+    detailsJson: JSON.stringify({ campaignId: campaign.id, funder: campaign.funderWallet }),
+  });
+  return c.json({ funded: true, campaign: db.getCampaign(campaign.id), fundingTxHash: found });
+});
+
+// -----------------------------------------------------------------------------
 // POST /api/preview-video — Live YouTube Data API v3 Preview (Read-Only)
 // -----------------------------------------------------------------------------
 app.post("/api/preview-video", async (c) => {
