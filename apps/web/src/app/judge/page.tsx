@@ -15,7 +15,7 @@ const CURRENCIES: Array<{ code: LocalCurrency; label: string }> = [
 
 // Real public Shorts that already mention Celo, so a judge can try without posting
 const CELO_EXAMPLES = [
-  { title: "Send and receive USDT with MiniPay", url: "https://www.youtube.com/shorts/Z7EkJ3kGuIg" },
+  { title: "What is Celo?", url: "https://www.youtube.com/shorts/mkpTmbkRv4A" },
   { title: "Send USDT straight to MiniPay", url: "https://www.youtube.com/shorts/DCmZMSHim-Y" },
   { title: "Why Celo? Hear it from the community", url: "https://www.youtube.com/shorts/WW5Sx41bTJs" },
 ];
