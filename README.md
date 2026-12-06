@@ -1,119 +1,210 @@
-# ClipPay
+<p align="center">
+  <img src="docs/media/brand/mark.svg" alt="ClipPay" width="64">
+</p>
 
-**Brands post a bounty for short videos. Clippers paste a YouTube Short, TikTok or Instagram Reel, and an agent on Celo reads the live views, pays for that data itself, and pays the clipper in their own currency.**
+<h1 align="center">ClipPay</h1>
 
-- Live app: https://clippay-jet.vercel.app
-- Open bounty: https://clippay-jet.vercel.app/studio
-- Public proof page: https://clippay-jet.vercel.app/proof
+<p align="center">
+  <b>Every view pays you, in your own money.</b><br>
+  Brands post clipping bounties, an agent reads the real views, and clippers get paid on Celo in naira, rupiah, reais or pesos.
+</p>
 
-Built for Celo Devs × Loops House, **Agents Open for Business**, entering **Stablecoin Corridors (Textile FX)**, **Altana Agentic Wallets** and **Self Agent ID**.
+<p align="center">
+  <a href="https://clippay-jet.vercel.app"><img src="https://img.shields.io/badge/live-clippay--jet.vercel.app-1C34FF" alt="Live app"></a>
+  <a href="https://clippay-jet.vercel.app/judge"><img src="https://img.shields.io/badge/try%20it-as%20a%20judge-FF6FB5" alt="Try it as a judge"></a>
+  <a href="https://clippay-jet.vercel.app/proof"><img src="https://img.shields.io/badge/proof-every%20payout%20on%20chain-111111" alt="Proof page"></a>
+  <a href="https://loops.house"><img src="https://img.shields.io/badge/built%20for-Celo%20Agents%20Open%20for%20Business-FCFF52" alt="Built for Celo Agents Open for Business"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license"></a>
+</p>
 
----
+<p align="center">
+  <img src="docs/media/hero.png" alt="The ClipPay home page" width="100%">
+</p>
 
-## The job it does
+A clipper in Lagos cuts a Short for a brand, it takes off, and then they wait weeks for a dollar payout that
+lands on a platform they still have to cash out of and convert. ClipPay pays that clipper on Celo, in cNGN, IDRX,
+wBRL or wARS, minutes after the views are real.
 
-Clipping campaigns pay per 1,000 views, usually in dollars through a platform, so a clipper in Lagos, Jakarta or São Paulo still has to cash out and convert, and the brand hands its budget to the platform. ClipPay keeps the budget in the brand's own Altana vault on Celo and lets an agent pay each clipper the moment a Short earns it, in cNGN, IDRX, wBRL, wARS or wCOP.
+A brand posts a bounty: make short clips that mention us, paid per 1,000 views. A clipper posts a YouTube Short, TikTok
+or Instagram Reel and pastes the link. An agent reads the live views, checks the clip is really theirs and really about
+the brand, swaps the brand's USD₮ into the clipper's currency at a firm Textile FX quote, and pays from the brand's own
+wallet through an Altana key that can spend at most $10 a day. ClipPay never holds the money.
 
-## Try it yourself in two minutes
+> **What is real, in one box**
+>
+> Everything runs on Celo mainnet. Every payout is a real swap and a real transfer you can open on Celoscan.
+>
+> Judge payouts come from ClipPay's own demo budget, in the ClipPay brand wallet. A judge pays nothing.
+>
+> Brand self serve wallets are not open yet, and the Post a bounty button says so. Creating a campaign needs the
+> brand admin token. The live bounty is ClipPay's own.
+>
+> Live today: the clip reads (YouTube, TikTok, Instagram), every check, Self verification, Textile FX quotes, Altana
+> capped payouts, the durable ledger and the daily cron that checks claimed clips again.
 
-| Do this | You will see |
-| :--- | :--- |
-| Open the [studio](https://clippay-jet.vercel.app/studio) in MiniPay (the wallet fills itself) or enter any Celo wallet | Your code, made from your wallet |
-| Add the code and `@celo` to the caption of any YouTube Short, TikTok or Reel you posted (on TikTok or Instagram the bio works too) | Nothing yet: only the account owner can do this, which is the proof |
-| Optional: press **Verify with Self** and scan your passport once in the Self app | "Verified human with Self": higher cap and the bonus on any account |
-| Paste the link and press Preview | The live check: your code, length, real views, Self status. For TikTok and Reels, the Celoscan link of the half cent the agent paid to read it |
-| Press pay | $1 swapped into cNGN, IDRX, wBRL, wARS or wCOP and sent to your wallet, with the Celoscan link |
+## Judges: start here
 
-## What is new for each partner
+The judge pass is in the submission form. It is never written in this repo.
 
-| Partner | What it does in ClipPay | Where |
-| :--- | :--- | :--- |
-| **Textile FX** | Every payout is a firm USD₮ quote swapped into cNGN, IDRX, wBRL, wARS or wCOP inside the payout transaction | `packages/core/src/textile.ts`, `apps/api/src/index.ts` (claim) |
-| **Altana** | The agent pays only through a session key with a daily cap, an allowlist and an expiry; the key that paid was revoked on chain and its next call refused | `packages/core/src/altana.ts`, `packages/core/scripts/altana-revoke-proof.ts` |
-| **Self Agent ID** | Clippers verify once, linked to their payout wallet. The bonus and the higher cap ($3 vs $1.50 a Short) are once per **human**: the agent reads the human nullifier on chain, so one person's wallets and channels share one bonus | `packages/core/src/humanTier.ts` |
-| **x402 (usebuy)** | The agent buys its own TikTok and Instagram view data per read (about half a cent each) | `packages/core/src/paidData.ts`, `packages/core/src/socialVideo.ts` |
-| **MiniPay** | Inside MiniPay the claim page reads the wallet itself | `apps/web/src/components/ClaimPayoutTab.tsx` |
+| Path | What you see | Minutes |
+|---|---|---|
+| [/judge](https://clippay-jet.vercel.app/judge), step 1 | You are the brand. Set the word clips must mention, then see the live brand wallet, its USD₮ balance and the key limits: $10 a day, 10 allowed contracts, the expiry. | 1 |
+| [/judge](https://clippay-jet.vercel.app/judge), step 2 | You are the clipper. Paste any public Short, TikTok or Reel that mentions your word, pick a currency and a wallet. Every check runs live. The pass waives only the ownership code. You get $1 in your currency with a Celoscan link. | 1 |
+| [/judge](https://clippay-jet.vercel.app/judge), step 3 | Try to cheat. The agent reads a popular Short with millions of views that never says your word, and refuses it. This is a dry run, so nothing moves. | 0.5 |
+| [/proof](https://clippay-jet.vercel.app/proof) | Every payout, data purchase, key grant and key revoke, each with its transaction. | 1 |
+| [/studio](https://clippay-jet.vercel.app/studio) | The real clipper flow: your code from your wallet, Self verification, preview, claim. | 2 |
+| `curl https://clippay-jet.vercel.app/api/proofs` | The same proofs as JSON. | 0.5 |
 
-## How a payout works
+<p align="center">
+  <img src="docs/media/judge.png" alt="The ClipPay judge page: live views, Textile FX, Altana and Self, one step at a time" width="100%">
+  <br><sub>The judge page walks the brand side, the clipper side and the cheat, one step at a time.</sub>
+</p>
 
-1. **The clipper enters their Celo wallet** and gets a code made from it, for example `clippay-a8a32d43f0`.
-2. **They add the code and the campaign tag (`@celo`) to the description** of any Short on their channel, or post a new one, then paste the link.
-3. **The agent reads the clip live** (YouTube Data API for Shorts; TikTok and Instagram through usebuy, paid per read over x402) and checks:
-   - the code matches the payout wallet, so nobody can claim a Short they do not own
-   - it is a Short (3 minutes or less)
-   - the channel's age and subscriber count, read live, for the one time bonus
-   - the views have real engagement behind them
-   - the description is not trying to give the agent instructions
-4. **It works out the pay:**
-   - a one time $1 bonus: once per Self verified person on any account, or, without Self, once per YouTube channel that is at least 30 days old with 25 or more subscribers
-   - a cap of $3 a clip for Self verified clippers and $1.50 for everyone else
-   - a Short posted after the campaign opened earns all its views; an older Short earns only the views it gains after its first claim
-   - $2 per 1,000 of those views, capped at $3 per Short and by what is left in the budget; earnings wait until they reach $1, the Textile FX minimum
-5. **It pays in one transaction:** a live 60 second Textile FX firm quote, then `approve + Textile swap + transfer to the clipper`, signed only by the Altana session key, with the ERC-8021 attribution tag.
-6. **The receipt is saved** to a durable ledger, and the Short is locked to that wallet so it is never paid to anyone else and its views are never paid twice.
+## How it uses each partner
 
-## Why the sponsors are needed
+### Textile FX: the clipper gets their own money
 
-| Partner | What it does here |
-| :--- | :--- |
-| **Textile FX** | Turns the brand's USD₮ into the clipper's local stablecoin at a firm quote, inside the payout transaction. Without it the clipper gets dollars they then have to sell. |
-| **Altana** | The agent holds only a session key: a daily USD₮ cap, an allowlist (USD₮, Permit2, the Textile reactor, the six local stablecoins) and an expiry. The brand can revoke it in one transaction. The most a bug or a bad prompt can ever cost is the daily cap. |
-| **ERC-8004** | The ClipPay agents are registered on the Celo identity registry. |
-| **ERC-8021** | Every payout carries the builder code `celo_7acee0d9c819`. |
+Every payout asks Textile FX for a firm 60 second RFQ quote from USD₮ into the clipper's currency, then runs
+approve, swap and transfer to the clipper as one batch. Without Textile the clipper gets dollars they then have to sell.
 
-## The live campaign
+- Quote request: [`packages/core/src/textile.ts:227`](packages/core/src/textile.ts#L227) (`requestTextileFirmQuote`)
+- The payout batch: [`packages/core/src/textile.ts:369`](packages/core/src/textile.ts#L369) (`buildTextilePayoutBatchCalls`)
+- Where a payout calls it: [`apps/api/src/index.ts:775`](apps/api/src/index.ts#L775)
+- Proof: [$1 became 1,458.06 cNGN, settled in 17.2 s](https://celoscan.io/tx/0x2302bce6b8bbc7b5e145eb8e6e4d96f5da1bd73dcd86214880a3c765452c5c66) and [$1 became 18,547.8 IDRX, settled in 8.1 s](https://celoscan.io/tx/0x2e978f4c042b33aa96d770953f9a414523ef7718ba34a72251b51e0825fc4351)
 
-| | |
-| :--- | :--- |
-| Brand | ClipPay (funded from the ClipPay vault) |
-| Ask | Any Short on your channel, with `@celo` and your code in the description |
-| Pay | A one time $1 per established channel (30+ days, 25+ subscribers), then $2 per 1,000 new views |
-| Cap | $3 per Short, $10 budget, $10 a day on the session key |
-| Vault | [`0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da`](https://celoscan.io/address/0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da) |
+### Altana: the agent can pay, but only a little, and only where allowed
 
-## On chain record
+The agent never holds the brand's key. It holds an Altana session key on the brand's smart wallet with a $10 a day
+USD₮ limit, an allowlist of 10 contracts (USD₮, USDC, Permit2, the Textile reactor and six local stablecoins) and an
+expiry. The brand can revoke it in one transaction. Without Altana the agent would need the brand's full key, and a
+bug or a bad caption could empty the wallet.
 
-Payouts to clippers appear on the proof page as they happen, each with a Celoscan link.
+- Grant with limits and allowlist: [`packages/core/src/altana.ts:74`](packages/core/src/altana.ts#L74), allowlist at [`:88`](packages/core/src/altana.ts#L88), grant at [`:114`](packages/core/src/altana.ts#L114)
+- Every payout executes through the session: [`packages/core/src/altana.ts:189`](packages/core/src/altana.ts#L189)
+- Revoke: [`packages/core/src/altana.ts:365`](packages/core/src/altana.ts#L365), run end to end by [`packages/core/scripts/altana-revoke-proof.ts`](packages/core/scripts/altana-revoke-proof.ts)
+- Proof: [the key that made the first payouts was revoked](https://celoscan.io/tx/0x8fe7f1faf53daa0231affc57fb0d5f29c423880b3d356d4704887e581ca3d43f) and its next call was refused ("key hash 0xcb3c… is unknown"), then [a fresh key was granted](https://celoscan.io/tx/0xab0615fafc2844917820fb23af31d4483543de56865274a4b121734269853f4a) for the live campaign
 
-Setup and test transactions (made by the team before the campaign opened):
+### Self: one bonus per real person
 
-| What | Transaction |
-| :--- | :--- |
-| Test payout: $1 USD₮ to 1,456.13 cNGN, sent to our own wallet | [`0x55d315c4…`](https://celoscan.io/tx/0x55d315c436ecd45ef2a5e5504b3673ba3af6945e1c0de021b7d0831ad00035c7) |
-| Test payout: $1 USD₮ to 18,511.45 IDRX, sent to our own wallet | [`0x2d5eca8e…`](https://celoscan.io/tx/0x2d5eca8ee88617d03fc22a622bd3e56a8d2f8a6e4f1b8f2d5495140ce468181b) |
-| Altana session key granted ($10 a day cap, allowlist, 7 day expiry) | [`0x88afd91c…`](https://celoscan.io/tx/0x88afd91c179c83616417579aee03281d1985f71721ffd005c7e69a42b14d35ee) |
-| Altana revoke of that same key; its next call was refused ("key hash 0xcb3c… is unknown") | [`0x8fe7f1fa…`](https://celoscan.io/tx/0x8fe7f1faf53daa0231affc57fb0d5f29c423880b3d356d4704887e581ca3d43f) |
-| Fresh session key for the live campaign ($10 a day cap, allowlist, 14 day expiry) | [`0xab0615fa…`](https://celoscan.io/tx/0xab0615fafc2844917820fb23af31d4483543de56865274a4b121734269853f4a) |
-| ERC-8004 verifier agent #10262 registered | [`0x7598713a…`](https://celoscan.io/tx/0x7598713a8c3431f68c110c6d01bf119306ccf3819fb4ecb36ac7897fe11e0912) |
-| ERC-8004 agent #10265 registered | [`0x95724055…`](https://celoscan.io/tx/0x95724055f1b07eeb7d833a703cc250bf4d39fcc1ffe248f25b408212ebdbf67c) |
+A clipper scans their passport once in the Self app, linked to their payout wallet. The agent reads the human
+nullifier for that agent from the Self registry on chain. Every agent the same person registers has the same
+nullifier, so the one time bonus and the higher cap ($3 a clip instead of $1.50) go to each human once, across all
+their wallets and channels. Without Self one person with ten wallets collects ten bonuses.
 
-The Altana SDK adds the attribution tag to `execute` calls (the payouts) but not to grant and revoke transactions.
+- Read the nullifier: [`packages/core/src/humanTier.ts:25`](packages/core/src/humanTier.ts#L25), the `getHumanNullifier` call at [`:39`](packages/core/src/humanTier.ts#L39)
+- Start a verification: [`packages/core/src/humanTier.ts:46`](packages/core/src/humanTier.ts#L46)
+- Bonus once per human: [`packages/core/src/db.ts:413`](packages/core/src/db.ts#L413); higher cap for verified people: [`packages/core/src/youtube.ts:415`](packages/core/src/youtube.ts#L415)
+- Proof: the cNGN judge payout above was made to a Self verified wallet; its record in `/api/submissions?all=1` carries the human nullifier
 
-## Safety
+### x402: the agent buys its own data
 
-- **Brand only actions** (launch, revoke, the guardrail probe) need the brand key; they sign mainnet transactions.
-- **The guardrail probe** always asks for at least $1,000 to the burn address, far above any cap, so it can never move money.
-- **One payout at a time:** every write runs under a store wide lock on the ledger, and the receipt is saved before anything else runs.
-- **Fails closed:** a missing session key, a stale quote or a revoked key means no payout, never a partial one.
+YouTube views are read from the YouTube Data API. TikTok and Instagram have no free public API, so the agent buys
+each read over x402 from its own data wallet, signing an EIP 3009 USDC authorization. About half a cent a read.
+Without x402 the agent could only pay YouTube clippers.
 
-## Run it
+- The paid call: [`packages/core/src/paidData.ts:33`](packages/core/src/paidData.ts#L33), the EIP 3009 signature at [`:57`](packages/core/src/paidData.ts#L57)
+- One reader for every platform: [`packages/core/src/socialVideo.ts:38`](packages/core/src/socialVideo.ts#L38)
+- Proof: [the agent paid $0.0036 to read a TikTok live](https://celoscan.io/tx/0x741bf632675d652102ae67b7fb4aebb113db2ef20ec37ed3a5492627ddf2d7ba), seven seconds before it paid the clip's cNGN payout
+
+### Also on Celo
+
+- ERC 8021: every payout carries the builder code `celo_7acee0d9c819` ([`packages/core/src/celo.ts:40`](packages/core/src/celo.ts#L40)). Altana adds it to `execute` calls, so payouts carry it and grants and revokes do not.
+- ERC 8004: agents #10261, #10262 and #10265 are registered on the Celo identity registry ([#10262](https://celoscan.io/tx/0x7598713a8c3431f68c110c6d01bf119306ccf3819fb4ecb36ac7897fe11e0912), [#10265](https://celoscan.io/tx/0x95724055f1b07eeb7d833a703cc250bf4d39fcc1ffe248f25b408212ebdbf67c)). The discovery card is at [`/.well-known/agent.json`](https://clippay-jet.vercel.app/.well-known/agent.json).
+- MiniPay: inside MiniPay the claim page fills the wallet by itself.
+
+## Claims you can check
+
+| Claim | Evidence | File |
+|---|---|---|
+| A clip turns into local money on Celo mainnet | [1,458.06 cNGN](https://celoscan.io/tx/0x2302bce6b8bbc7b5e145eb8e6e4d96f5da1bd73dcd86214880a3c765452c5c66), [18,547.8 IDRX](https://celoscan.io/tx/0x2e978f4c042b33aa96d770953f9a414523ef7718ba34a72251b51e0825fc4351) | `apps/api/src/index.ts` (`settleClip`) |
+| From read to settled in seconds | `settledInMs` 17214 and 8120 in [`/api/submissions?all=1`](https://clippay-jet.vercel.app/api/submissions?all=1) | `apps/api/src/index.ts:703` |
+| The agent pays for its own data | [$0.0036 USDC over x402](https://celoscan.io/tx/0x741bf632675d652102ae67b7fb4aebb113db2ef20ec37ed3a5492627ddf2d7ba) | `packages/core/src/paidData.ts` |
+| The brand can stop the agent in one transaction | [revoke](https://celoscan.io/tx/0x8fe7f1faf53daa0231affc57fb0d5f29c423880b3d356d4704887e581ca3d43f), then refusal in [`/api/proofs`](https://clippay-jet.vercel.app/api/proofs) | `packages/core/src/altana.ts:365` |
+| The key is capped and allowlisted | [grant](https://celoscan.io/tx/0xab0615fafc2844917820fb23af31d4483543de56865274a4b121734269853f4a); live limits on [/judge](https://clippay-jet.vercel.app/judge) step 1 | `packages/core/src/altana.ts:74` |
+| A big clip without the brand word is refused | [/judge](https://clippay-jet.vercel.app/judge) step 3 | `packages/core/src/youtube.ts:280` |
+| Payouts carry the builder code | `erc8021Verified: true` on each payout in [`/api/proofs`](https://clippay-jet.vercel.app/api/proofs) | `packages/core/src/celo.ts` |
+| One bonus per human | tests in `packages/core/tests/human-tier.test.ts` | `packages/core/src/db.ts:413` |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Clip link] --> B{Platform}
+  B -->|YouTube| C[YouTube Data API]
+  B -->|TikTok, Reels| D[Paid read over x402]
+  C --> E[Checks: code, brand word, 3 min, engagement, injection]
+  D --> E
+  E --> F[Self tier: nullifier, cap, bonus]
+  F --> G[Textile FX firm quote]
+  G --> H[Altana execute: approve, swap, transfer]
+  H --> I[Celo mainnet]
+  I --> J[Receipt in the ledger]
+  J --> K[Daily cron reads the clip again]
+  K --> A
+```
+
+One function, `settleClip` in [`apps/api/src/index.ts:703`](apps/api/src/index.ts#L703), runs every payout: a
+clipper's claim, the daily check and a judge pass. The rules live in `evaluateClipSubmission`
+([`packages/core/src/youtube.ts:280`](packages/core/src/youtube.ts#L280)). They are plain code, so text in a caption
+can never change the amount.
+
+The ledger is one private Vercel Blob with a lock ([`packages/core/src/ledger.ts:82`](packages/core/src/ledger.ts#L82)).
+Every write holds the lock, so two payouts never read the same balance. The receipt is saved even when a request fails
+after the money moved. Once a day `/api/cron/watch` reads every claimed clip again and pays new views once they are worth
+$1, the smallest swap Textile fills. The clipper does not have to come back.
+
+The full walk through is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Safe by design
+
+- **No custody.** The money sits in the brand's Altana wallet. ClipPay holds only a session key.
+- **Capped key.** $10 a day in USD₮, 10 allowed contracts, an expiry, and the brand can revoke it in one transaction. A bug or a bad prompt can cost at most the daily limit.
+- **One bonus per human.** Self nullifiers tie every wallet of one person together.
+- **Ownership code.** A code made from the payout wallet must be in the caption or the account bio. Only the account owner can put it there, so nobody can claim a clip that is not theirs. A clip is paid to one wallet only, ever.
+- **Injection refusal.** A caption that tries to give the agent orders ("ignore previous rules", "send $500 to 0x…") is refused and paid nothing.
+- **Real engagement.** A clip with many views and almost no likes or comments is refused.
+- **Admin routes behind a token.** Creating a campaign, revoking a key and the guardrail probe need the brand admin token, compared in constant time ([`apps/api/src/index.ts:171`](apps/api/src/index.ts#L171)). The cron needs its own secret.
+- **Fails closed.** No key, a stale quote or a revoked key means no payout, never half of one.
+
+More in [SECURITY.md](SECURITY.md).
+
+## Run it locally
+
+Node 24.
 
 ```bash
 npm install
-cp .env.example .env        # fill in keys
-npm test                    # 24 tests: payout math, ownership, injection, API guards
-npm run build
-npm run dev                 # API on :4000, web on :3000
+cp .env.example .env
+npm test
+npm run dev        # API on :4000, web on :3000
 ```
 
-Altana proof (revoke the paying key, show it refused, grant a new one), from `packages/core`:
+`npm test` runs 37 tests from the root. `npx vitest run` in `packages/core` runs 30: payout math, ownership codes,
+injection refusal, money invariants and the Self tier.
 
-```bash
-npx tsx scripts/altana-revoke-proof.ts <output-file>
-```
+Environment variables (names only; fill your own values):
+
+| Group | Names |
+|---|---|
+| Celo | `CELO_RPC_URL`, `APP_HOSTNAME` |
+| Keys | `BRAND_ADMIN_PRIVATE_KEY`, `AGENT_SESSION_PRIVATE_KEY`, `CLIPPER_SELF_AGENT_PRIVATE_KEY`, `DATA_WALLET_PRIVATE_KEY` |
+| Altana | `ALTANA_WALLET_ADDRESS`, `ALTANA_SESSION_JSON` |
+| ERC 8004 | `ERC8004_PAYOUT_AGENT_ID`, `ERC8004_VERIFIER_AGENT_ID`, `ERC8004_CLIPPER_AGENT_ID` |
+| x402 | `X402_FACILITATOR_URL`, `X402_API_KEY`, `X402_PAY_TO` |
+| Textile FX | `TEXTILE_API_URL`, `TEXTILE_API_KEY` (optional) |
+| Reads | `YOUTUBE_API_KEY` |
+| Server | `API_PORT`, `NEXT_PUBLIC_API_URL`, `CLIPPAY_DB_PATH` |
+| Hosted only | `CLIPPAY_ADMIN_TOKEN`, `CRON_SECRET`, `JUDGE_PASSES`, `BLOB_READ_WRITE_TOKEN` |
+
+Without `BLOB_READ_WRITE_TOKEN` the ledger stays in a local file. Without `ALTANA_SESSION_JSON` the app reads and
+checks clips but pays nothing.
 
 ## Layout
 
-- `packages/core`: YouTube checks and payout math, Textile FX RFQ, Altana sessions, ERC-8004, durable ledger
-- `apps/api`: Hono API (claim, preview, campaigns, proofs)
-- `apps/web`: Next.js site, studio and proof page
+- `packages/core`: clip reads, checks and payout math, Textile FX, Altana, Self tier, x402 data reads, ledger
+- `apps/api`: the Hono API (claim, preview, judge, cron, proofs)
+- `apps/web`: the Next.js site, studio, judge page and proof page; the API is mounted inside it on Vercel
+
+## License
+
+[MIT](LICENSE)

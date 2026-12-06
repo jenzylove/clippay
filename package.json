@@ -6,7 +6,7 @@
   "engines": {
     "node": "24.x"
   },
-  "description": "ClipPay — Autonomous YouTube Shorts Clipping Verification & Local-Currency Creator Payout Agent on Celo Mainnet",
+  "description": "Clipping bounties for YouTube Shorts, TikTok and Reels, paid to clippers in their own currency on Celo by a capped agent",
   "workspaces": [
     "packages/core",
     "apps/api",
