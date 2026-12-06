@@ -15,7 +15,6 @@ const MARKETS = [
   { code: "IDRX", country: "Indonesia", symbol: "Rp ", fallbackRate: 18572.61 },
   { code: "wBRL", country: "Brazil", symbol: "R$ ", fallbackRate: 5.31 },
   { code: "wARS", country: "Argentina", symbol: "ARS ", fallbackRate: 1758.26 },
-  { code: "wCOP", country: "Colombia", symbol: "COP ", fallbackRate: 3538.94 },
 ] as const;
 
 export function PayoutCalculatorSection({ corridors }: Props) {

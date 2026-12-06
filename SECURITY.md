@@ -4,11 +4,10 @@ ClipPay moves real money on Celo mainnet. This page says what it protects, how, 
 
 ## What is protected
 
-**The brand's money.** It stays in the brand's Altana smart wallet. ClipPay never holds it and never has the brand's
-key. The payout agent has a session key that can spend at most $10 of USD₮ a day, can call only 10 contracts (USD₮,
+**The brand's money.** It stays in the brand's Altana smart wallet, not in a ClipPay account. The payout agent has a session key that can spend at most $10 of USD₮ a day, can call only 10 contracts (USD₮,
 USDC, Permit2, the Textile FX reactor and six local stablecoins) and expires. The wallet enforces these on chain, so a
 bug in ClipPay or a hostile caption cannot go past them. The brand can revoke the key in one transaction; this was
-done on mainnet and the revoked key's next call was refused
+done on mainnet and Altana refused the revoked key's next call before any transaction went out
 ([revoke](https://celoscan.io/tx/0x8fe7f1faf53daa0231affc57fb0d5f29c423880b3d356d4704887e581ca3d43f)).
 
 **Who gets paid.** A clip pays only the wallet whose code is in its caption or account bio, and the first wallet a clip
@@ -43,3 +42,11 @@ Please do not open a public issue for a security problem. Use GitHub's private r
 [Report a vulnerability](https://github.com/jenzylove/clippay/security/advisories/new). Say what you found, how to
 reproduce it and what it could cost. You will get a reply within three days. If it is real, it is fixed and you are
 credited, if you want to be.
+
+## Known limit
+
+One honest limit today: Textile asks the paying wallet to sign "I control this wallet" before each firm quote, so the
+server keeps that wallet's owner key for that one signature. It never signs a transfer: every payout goes through the
+capped session key, and the team's own funding wallet key is not on the server. A Textile API key removes this signer.
+New keys are granted and switched off only from the brand's own machine
+([`packages/core/scripts/altana-revoke-proof.ts`](packages/core/scripts/altana-revoke-proof.ts)), never by the server.

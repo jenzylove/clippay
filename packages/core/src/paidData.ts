@@ -43,6 +43,8 @@ export async function paidGatewayCall<T = unknown>(url: string, body: unknown): 
   }
   const challenge = (await first.json()) as { x402Version?: number; accepts?: V1Requirement[] };
   const req = (challenge.accepts ?? []).find((a) => a.network === "celo" && a.asset.toLowerCase() === CELO_USDC);
+  // Price ceiling: a read costs well under a cent, so refuse anything above 1 cent (USDC has 6 decimals)
+  if (req && BigInt(req.maxAmountRequired) > 10_000n) throw new Error("The data price is higher than expected, so the agent did not pay.");
   if (!req || !req.extra?.name || !req.extra?.version) throw new Error("gateway offered no payable Celo USDC option");
 
   const now = Math.floor(Date.now() / 1000);

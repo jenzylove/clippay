@@ -19,6 +19,7 @@ import {
   fetchLiveYouTubeChannel,
   fetchLiveClip,
   getClipperHuman,
+  checkpointLedger,
   JUDGE_CAMPAIGN_ID,
   startClipperVerification,
   fetchLiveYouTubeVideo,
@@ -69,7 +70,7 @@ app.onError((err, c) => {
 });
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_WRITES = 30;
+const RATE_LIMIT_MAX_WRITES = 12;
 const ipWriteBuckets = new Map<string, number[]>();
 
 export function resetApiHardeningState() {
@@ -90,6 +91,10 @@ app.use("/api/*", async (c, next) => {
     method === "POST" &&
     (path === "/api/campaigns" ||
       path === "/api/claim" ||
+      path === "/api/preview-video" ||
+      path === "/api/verify-clip" ||
+      path === "/api/self/start" ||
+      path.startsWith("/api/judge/") ||
       path.startsWith("/api/attack/"));
 
   if (isProtectedWrite && process.env.CLIPPAY_DISABLE_RATE_LIMIT !== "true") {
@@ -172,6 +177,7 @@ const ADMIN_ROUTES: Array<(method: string, path: string) => boolean> = [
   (m, p) => m === "POST" && p === "/api/campaigns",
   (m, p) => m === "POST" && /^\/api\/campaigns\/[^/]+\/revoke$/.test(p),
   (m, p) => m === "POST" && p === "/api/attack/prompt-injection",
+  (m, p) => m === "POST" && p === "/api/attack/unverified-bot",
 ];
 
 function isAdminRequest(headers: Headers): boolean {
@@ -188,7 +194,10 @@ app.use("/api/*", async (c, next) => {
   if (ADMIN_ROUTES.some((match) => match(method, c.req.path)) && !isAdminRequest(c.req.raw.headers)) {
     return c.json({ error: "Only the brand that owns this campaign can do this.", code: "BRAND_ONLY" }, 401);
   }
-  if ((method === "GET" || method === "OPTIONS" || method === "HEAD") && !c.req.path.startsWith("/api/cron/")) {
+  const readOnly =
+    ((method === "GET" || method === "OPTIONS" || method === "HEAD") && !c.req.path.startsWith("/api/cron/")) ||
+    (method === "POST" && (c.req.path === "/api/preview-video" || c.req.path === "/api/judge/cheat"));
+  if (readOnly) {
     return withLedgerRead(db, () => next());
   }
   return withLedgerWrite(db, () => next());
@@ -329,6 +338,11 @@ app.post("/api/campaigns", async (c) => {
 
   const existingSession = loadAltanaSessionFromEnv();
   if (input.mintNewAltanaSession) {
+    // Keys are granted only from the brand's own machine (packages/core/scripts/altana-revoke-proof.ts),
+    // never by this server.
+    return c.json({ error: "New agent keys are granted from the brand's own machine, not from this server." }, 403);
+  }
+  if (false as boolean) {
     const adminKey = (process.env.ALTANA_ADMIN_PRIVATE_KEY?.trim() ||
       process.env.BRAND_ADMIN_PRIVATE_KEY?.trim()) as Hex | undefined;
     const agentKey = process.env.AGENT_SESSION_PRIVATE_KEY?.trim() as Hex | undefined;
@@ -409,6 +423,10 @@ app.post("/api/campaigns/:id/revoke", async (c) => {
   if (!campaign) {
     return c.json({ error: "Campaign not found" }, 404);
   }
+  // Switching a key off is the brand's own transaction, sent from its own machine
+  // (packages/core/scripts/altana-revoke-proof.ts). The server only pauses payouts.
+  db.setCampaignSessionStatus(campaign.id, "revoked");
+  if (campaign.id) return c.json({ paused: true, note: "Payouts paused. Switch the key off from the brand's own machine." });
 
   const adminKey = (process.env.ALTANA_ADMIN_PRIVATE_KEY?.trim() ||
     process.env.BRAND_ADMIN_PRIVATE_KEY?.trim()) as Hex | undefined;
@@ -506,10 +524,8 @@ app.post("/api/preview-video", async (c) => {
 
     return c.json({ video, evaluation });
   } catch (err) {
-    return c.json(
-      { error: err instanceof Error ? err.message : "Failed to fetch live YouTube video" },
-      400
-    );
+    const msg = err instanceof Error && /Paste a YouTube|could not find|not supported/.test(err.message) ? err.message : null;
+    return c.json({ error: msg ?? "We could not read that clip. Check that the link is right and the video is public." }, 400);
   }
 });
 
@@ -753,6 +769,7 @@ async function settleClip(input: SettleInput): Promise<SettleResult> {
     ownerBio: video.ownerBio,
     humanVerified: hs.humanVerified,
     humanBonusAlreadyPaid: hs.humanBonusAlreadyPaid,
+    humanPaidTodayUsdt: hs.human.humanNullifier ? db.getHumanPaidTodayUsdt(campaign.id, hs.human.humanNullifier) : 0,
     judgePass: input.source === "judge",
     clipperWallet: input.clipperWallet,
     previouslyPaidViews: db.getPreviouslyPaidViews(campaign.id, video.videoId),
@@ -766,9 +783,6 @@ async function settleClip(input: SettleInput): Promise<SettleResult> {
 
   if (!evaluation.approved) {
     // Not ready yet (or not eligible): the agent keeps watching real claims and pays when views grow
-    if (input.source === "claim" && evaluation.checks.ownershipTagPassed) {
-      db.watchClip({ campaignId: campaign.id, videoUrl: video.url, clipperWallet: input.clipperWallet, payoutCurrency: input.payoutCurrency });
-    }
     return { status: 422, body: { approved: false, error: evaluation.reasons.join(" "), evaluation, video } };
   }
 
@@ -776,20 +790,17 @@ async function settleClip(input: SettleInput): Promise<SettleResult> {
     payoutUsdt: evaluation.payoutUsdt,
     targetCurrency: input.payoutCurrency,
     takerAddress: altanaSession.walletAddress,
-    takerPrivateKeyForKeylessProof: (process.env.ALTANA_ADMIN_PRIVATE_KEY ||
-      process.env.BRAND_ADMIN_PRIVATE_KEY ||
-      process.env.AGENT_SESSION_PRIVATE_KEY) as Hex | undefined,
+    // Textile asks the paying wallet to sign "I control this wallet" for each firm quote. It never signs a transfer;
+    // money only moves through the capped Altana key below. A Textile API key would remove this signer.
+    takerPrivateKeyForKeylessProof: process.env.ALTANA_ADMIN_PRIVATE_KEY?.trim() as Hex | undefined,
   });
 
-  const settlement = await executeAltanaScopedCalls({
-    session: altanaSession,
-    calls: buildTextilePayoutBatchCalls({ quote, clipperWalletAddress: input.clipperWallet as Address }),
-  });
-
-  // Receipt first, so a settled payout is never forgotten
+  // Receipt first, saved before any money moves: if this function dies after paying, the payout still counts
+  // as spent, so the same clip or judge pass can never be paid twice.
+  const submissionId = `sub_${crypto.randomUUID().slice(0, 8)}`;
   db.updateCampaignSpent(campaign.id, evaluation.payoutUsdt);
-  const paidSubmission = db.recordSubmission({
-    id: `sub_${crypto.randomUUID().slice(0, 8)}`,
+  db.recordSubmission({
+    id: submissionId,
     campaignId: campaign.id,
     videoId: video.videoId,
     videoUrl: video.url,
@@ -806,15 +817,34 @@ async function settleClip(input: SettleInput): Promise<SettleResult> {
     payoutLocalFormatted: `${quote.buyAmountFormatted} ${input.payoutCurrency}`,
     channelId: video.channelId,
     bonusUsdt: evaluation.metrics.postBonusUsdt,
-    humanNullifier: hs.human.humanNullifier ?? undefined,
+    // A judge pass is not a person's claim, so it never counts toward anyone's bonus or daily limit
+    humanNullifier: input.source === "judge" ? undefined : hs.human.humanNullifier ?? undefined,
     judgePass: input.judgePass,
     paidBy: input.source,
-    status: "paid",
+    status: "pending",
     rejectionReason: null,
     x402FeeWaived: false,
     x402TxHash: null,
-    textileTxHash: settlement.txHash,
+    textileTxHash: null,
     erc8004TxHash: null,
+    erc8021Verified: false,
+  });
+  await checkpointLedger(db);
+
+  let settlement: Awaited<ReturnType<typeof executeAltanaScopedCalls>>;
+  try {
+    settlement = await executeAltanaScopedCalls({
+      session: altanaSession,
+      calls: buildTextilePayoutBatchCalls({ quote, clipperWalletAddress: input.clipperWallet as Address }),
+    });
+  } catch {
+    db.dropSubmission(submissionId);
+    db.updateCampaignSpent(campaign.id, -evaluation.payoutUsdt);
+    return { status: 503, body: { error: "The payout did not go through. Nothing was sent. Please try again in a minute." } };
+  }
+  const paidSubmission = db.finalizeSubmission(submissionId, {
+    status: "paid",
+    textileTxHash: settlement.txHash,
     erc8021Verified: settlement.erc8021Verified,
     settledInMs: Date.now() - startedAt,
   });
@@ -891,7 +921,9 @@ app.post("/api/claim", async (c) => {
 // -----------------------------------------------------------------------------
 app.get("/api/cron/watch", async (c) => {
   const secret = process.env.CRON_SECRET?.trim();
-  if (!secret || c.req.header("authorization") !== `Bearer ${secret}`) {
+  const given = Buffer.from(c.req.header("authorization") ?? "");
+  const want = Buffer.from(`Bearer ${secret ?? ""}`);
+  if (!secret || given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
     return c.json({ error: "Not allowed" }, 401);
   }
   const due = db.listWatchedClips().slice(0, 15);
@@ -1074,9 +1106,15 @@ app.get("/api/submissions", (c) => {
   // Judge passes are a demo budget, not real clippers: keep them out of the claims list
   // (speed stats still count them: they are real payouts on the same path)
   const all = db.listSubmissions(campaignId);
-  const list = c.req.query("all") === "1" ? all : all.filter((s) => s.paidBy !== "judge");
-  // Never show which judge pass paid
-  return c.json({ submissions: list.map(({ judgePass: _pass, ...rest }) => rest) });
+  if (c.req.query("all") === "1") {
+    // Speed stats only: every payout's time, nothing that identifies anyone
+    return c.json({ submissions: all.filter((s) => s.status === "paid").map((s) => ({ status: s.status, settledInMs: s.settledInMs })) });
+  }
+  return c.json({
+    submissions: all
+      .filter((s) => s.paidBy !== "judge")
+      .map(({ judgePass: _pass, humanNullifier: _h, clipperHumanNullifier: _c, ...rest }) => rest),
+  });
 });
 
 app.get("/api/proofs", (c) => {

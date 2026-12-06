@@ -271,7 +271,7 @@ describe("Judge path: any Short you own, one bonus per established channel", () 
   it("pays an older Short only the bonus and records its views as the baseline", () => {
     const res = evaluateClipSubmission({
       video: oldShort, campaign: CAMP, clipperWallet: WALLET, previouslyPaidViews: 0,
-      allowPreExistingVideo: true, channel: OLD_CHANNEL, now: NOW,
+      allowPreExistingVideo: true, channel: OLD_CHANNEL, humanVerified: true, now: NOW,
     });
     expect(res.approved).toBe(true);
     expect(res.payoutUsdt).toBe(1);

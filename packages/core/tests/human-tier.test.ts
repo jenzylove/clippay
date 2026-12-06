@@ -139,3 +139,56 @@ describe("Judge pass and the agent's own re-checks", () => {
     expect(db.getCampaign("camp_judge_pass")?.totalBudgetUsdt).toBe(10);
   });
 });
+
+describe("Loopholes closed after the Dec 6 review", () => {
+  const GATED: ClipCampaignRules = { ...CAMP, requireSelfVerified: true, humanDailyCapUsdt: 5 };
+
+  it("refuses an unverified clipper on a bounty that requires Self", () => {
+    const res = evaluateClipSubmission({
+      video: shortFor(WALLET_A), campaign: GATED, clipperWallet: WALLET_A, previouslyPaidViews: 0,
+      allowPreExistingVideo: true, channel: YOUNG_CHANNEL, humanVerified: false, now: NOW,
+    });
+    expect(res.approved).toBe(false);
+    expect(res.checks.humanGatePassed).toBe(false);
+  });
+
+  it("shares one daily limit across all of one person's wallets", () => {
+    const res = evaluateClipSubmission({
+      video: shortFor(WALLET_B), campaign: GATED, clipperWallet: WALLET_B, previouslyPaidViews: 0,
+      allowPreExistingVideo: true, channel: YOUNG_CHANNEL, humanVerified: true, humanBonusAlreadyPaid: true,
+      humanPaidTodayUsdt: 4.5, now: NOW,
+    });
+    expect(res.approved).toBe(false);
+    const fresh = evaluateClipSubmission({
+      video: shortFor(WALLET_B), campaign: GATED, clipperWallet: WALLET_B, previouslyPaidViews: 0,
+      allowPreExistingVideo: true, channel: YOUNG_CHANNEL, humanVerified: true, humanBonusAlreadyPaid: true,
+      humanPaidTodayUsdt: 2, now: NOW,
+    });
+    expect(fresh.payoutUsdt).toBe(3);
+  });
+
+  it("matches the brand tag as a whole word only", () => {
+    const res = evaluateClipSubmission({
+      video: shortFor(WALLET_A, { title: "Payouts", description: `${ownershipCodeForWallet(WALLET_A)} thanks @CeloAfricaDAO` }),
+      campaign: CAMP, clipperWallet: WALLET_A, previouslyPaidViews: 0, allowPreExistingVideo: true, humanVerified: true, now: NOW,
+    });
+    expect(res.checks.brandMentionPassed).toBe(false);
+  });
+
+  it("no longer lets two comments vouch for bought views", () => {
+    const res = evaluateClipSubmission({
+      video: shortFor(WALLET_A, { viewCount: 200_000, likeCount: 0, commentCount: 40 }),
+      campaign: CAMP, clipperWallet: WALLET_A, previouslyPaidViews: 0, allowPreExistingVideo: true, humanVerified: true, now: NOW,
+    });
+    expect(res.checks.engagementSanityPassed).toBe(false);
+  });
+
+  it("gives an old established channel no bonus without Self", () => {
+    const res = evaluateClipSubmission({
+      video: shortFor(WALLET_A, { viewCount: 100, likeCount: 10 }), campaign: CAMP, clipperWallet: WALLET_A, previouslyPaidViews: 0,
+      allowPreExistingVideo: true, channel: { ...YOUNG_CHANNEL, publishedAt: "2020-01-01T00:00:00.000Z", subscriberCount: 5000 },
+      humanVerified: false, now: NOW,
+    });
+    expect(res.metrics.postBonusUsdt).toBe(0);
+  });
+});

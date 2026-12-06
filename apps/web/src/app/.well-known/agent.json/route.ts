@@ -12,7 +12,7 @@ export function GET() {
       schema: "erc-8004-agent-discovery-v1",
       name: "ClipPay",
       description:
-        "Autonomous YouTube Shorts clipping marketplace and instant local-currency creator payout agent on Celo Mainnet.",
+        "Clipping bounties for Shorts, TikTok and Reels: the agent reads real views and pays Self verified clippers in their own currency on Celo.",
       homepage: baseUrl,
       chainId: CELO_MAINNET_CHAIN_ID,
       network: "celo-mainnet",
@@ -20,17 +20,13 @@ export function GET() {
       identities: {
         registry: PROTOCOL_CONTRACTS.ERC8004_IDENTITY_REGISTRY,
         reputationRegistry: PROTOCOL_CONTRACTS.ERC8004_REPUTATION_REGISTRY,
-        payoutAgentId: process.env.ERC8004_PAYOUT_AGENT_ID || "10261",
-        verifierAgentId: process.env.ERC8004_VERIFIER_AGENT_ID || "10262",
-        creatorAgentId: process.env.ERC8004_CLIPPER_CANONICAL_ID || "10265",
+        agentId: "10263",
+        agentWallet: "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da",
         selfAgentId: "266",
       },
       payments: {
         protocol: "x402",
-        facilitator: "https://api.x402.celo.org",
-        verificationFeeUsd: "0.02",
-        feeWaiverPolicy:
-          "Waived automatically for Tier 2 creators with verified ERC-8004 track record.",
+        role: "buyer: the agent pays per read for TikTok and Instagram view data, with a 1 cent ceiling per read",
         settlementEngine: "Textile FX v2 RFQ (USD₮ -> cNGN, IDRX, wBRL, wARS, wMXN, wCOP)",
         vaultGuardrails: "Altana KeyStore non-custodial session keys with per-tx & daily caps",
       },
@@ -48,7 +44,7 @@ export function GET() {
         "x402-micropayment-gating",
         "textile-fx-local-currency-settlement",
         "altana-session-key-spend-caps",
-        "erc-8004-reputation-attestation",
+        "self-verified-one-person-daily-limit",
       ],
     },
     {

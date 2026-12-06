@@ -58,6 +58,8 @@ export interface CampaignRecord {
   minChannelAgeDays?: number;
   minChannelSubscribers?: number;
   unverifiedMaxPerClipUsdt?: number;
+  requireSelfVerified?: boolean;
+  humanDailyCapUsdt?: number;
   /** Outside brand funding: the wallet the brand pays from, and the deposit that made it live */
   funderWallet?: string;
   fundingAmountAtomic?: string;
@@ -81,7 +83,7 @@ export interface SubmissionRecord {
   paidDeltaViews: number;
   payoutUsdt: number;
   payoutLocalFormatted: string;
-  status: "paid" | "rejected" | "reverted_by_altana";
+  status: "paid" | "pending" | "rejected" | "reverted_by_altana";
   rejectionReason: string | null;
   x402FeeWaived: boolean;
   x402TxHash: string | null;
@@ -218,6 +220,8 @@ export const LIVE_CAMPAIGN_SEED = {
   minChannelSubscribers: 25,
   maxPerClipUsdt: 3,
   unverifiedMaxPerClipUsdt: 1.5,
+  requireSelfVerified: true,
+  humanDailyCapUsdt: 5,
   totalBudgetUsdt: 10,
   allowPreExistingVideo: true,
   createdAt: "2026-12-05T23:00:00.000Z",
@@ -320,8 +324,14 @@ export class ClipPayDatabase {
           minChannelAgeDays: LIVE_CAMPAIGN_SEED.minChannelAgeDays,
           minChannelSubscribers: LIVE_CAMPAIGN_SEED.minChannelSubscribers,
           unverifiedMaxPerClipUsdt: LIVE_CAMPAIGN_SEED.unverifiedMaxPerClipUsdt,
+          requireSelfVerified: LIVE_CAMPAIGN_SEED.requireSelfVerified,
+          humanDailyCapUsdt: LIVE_CAMPAIGN_SEED.humanDailyCapUsdt,
           allowPreExistingVideo: LIVE_CAMPAIGN_SEED.allowPreExistingVideo,
         });
+      }
+      // Test drafts that were never funded do not belong on the public list
+      for (const [id, c] of this.memCampaigns) {
+        if (c.sessionStatus === "awaiting_funds") this.memCampaigns.delete(id);
       }
       return;
     }
@@ -369,7 +379,7 @@ export class ClipPayDatabase {
   /** Wallet that owns a video in a campaign: the first wallet that was paid for it. */
   getVideoOwnerWallet(campaignId: string, videoId: string): string | null {
     const hit = this.listSubmissions(campaignId).find(
-      (s) => s.videoId === videoId && s.status === "paid"
+      (s) => s.videoId === videoId && (s.status === "paid" || s.status === "pending")
     );
     return hit?.clipperWallet ?? null;
   }
@@ -399,26 +409,34 @@ export class ClipPayDatabase {
   }
 
   isJudgePassUsed(pass: string): boolean {
-    return this.memSubmissions.some((s) => s.status === "paid" && s.judgePass === pass);
+    return this.memSubmissions.some((s) => (s.status === "paid" || s.status === "pending") && s.judgePass === pass);
   }
 
   /** The one time bonus is paid once per YouTube channel per campaign. */
   hasChannelReceivedBonus(campaignId: string, channelId: string): boolean {
     return this.listSubmissions(campaignId).some(
-      (s) => s.status === "paid" && s.channelId === channelId && (s.bonusUsdt ?? 0) > 0
+      (s) => (s.status === "paid" || s.status === "pending") && s.channelId === channelId && (s.bonusUsdt ?? 0) > 0
     );
+  }
+
+  /** What one person (by Self nullifier) was paid today on a bounty, over all their wallets. */
+  getHumanPaidTodayUsdt(campaignId: string, humanNullifier: string, now = Date.now()): number {
+    const day = new Date(now).toISOString().slice(0, 10);
+    return this.listSubmissions(campaignId)
+      .filter((s) => (s.status === "paid" || s.status === "pending") && s.humanNullifier === humanNullifier && (s.createdAt ?? "").slice(0, 10) === day)
+      .reduce((acc, s) => acc + s.payoutUsdt, 0);
   }
 
   /** For Self verified clippers the bonus is once per person, across all their wallets and channels. */
   hasHumanReceivedBonus(campaignId: string, humanNullifier: string): boolean {
     return this.listSubmissions(campaignId).some(
-      (s) => s.status === "paid" && s.humanNullifier === humanNullifier && (s.bonusUsdt ?? 0) > 0
+      (s) => (s.status === "paid" || s.status === "pending") && s.humanNullifier === humanNullifier && (s.bonusUsdt ?? 0) > 0
     );
   }
 
   getPreviouslyPaidUsdt(campaignId: string, videoId: string): number {
     return this.listSubmissions(campaignId)
-      .filter((s) => s.videoId === videoId && s.status === "paid")
+      .filter((s) => s.videoId === videoId && (s.status === "paid" || s.status === "pending"))
       .reduce((acc, s) => acc + s.payoutUsdt, 0);
   }
 
@@ -592,7 +610,7 @@ export class ClipPayDatabase {
   getPreviouslyPaidViews(campaignId: string, videoId: string): number {
     if (!this.db) {
       return this.memSubmissions
-        .filter((s) => s.campaignId === campaignId && s.videoId === videoId && s.status === "paid")
+        .filter((s) => s.campaignId === campaignId && s.videoId === videoId && (s.status === "paid" || s.status === "pending"))
         .reduce((acc, s) => acc + s.paidDeltaViews, 0);
     }
     const row = this.db
@@ -608,7 +626,7 @@ export class ClipPayDatabase {
   getVideoOwnerNullifier(campaignId: string, videoId: string): string | null {
     if (!this.db) {
       const hit = this.memSubmissions.find(
-        (s) => s.campaignId === campaignId && s.videoId === videoId && s.status === "paid"
+        (s) => s.campaignId === campaignId && s.videoId === videoId && (s.status === "paid" || s.status === "pending")
       );
       return hit?.clipperHumanNullifier ?? null;
     }
@@ -626,7 +644,7 @@ export class ClipPayDatabase {
   getPaidSubmissionCountByAgent(clipperAgentId: string): number {
     if (!this.db) {
       return this.memSubmissions.filter(
-        (s) => s.clipperAgentId === clipperAgentId && s.status === "paid"
+        (s) => s.clipperAgentId === clipperAgentId && (s.status === "paid" || s.status === "pending")
       ).length;
     }
     const row = this.db
@@ -635,6 +653,19 @@ export class ClipPayDatabase {
       )
       .get(clipperAgentId) as { cnt?: number } | undefined;
     return Number(row?.cnt ?? 0);
+  }
+
+  /** Turn a pending receipt into a paid one once the transaction is on chain. */
+  finalizeSubmission(id: string, patch: Partial<SubmissionRecord>): SubmissionRecord | null {
+    const sub = this.memSubmissions.find((x) => x.id === id);
+    if (!sub) return null;
+    Object.assign(sub, patch);
+    return sub;
+  }
+
+  /** Drop a pending receipt whose transaction never went out. */
+  dropSubmission(id: string): void {
+    this.memSubmissions = this.memSubmissions.filter((x) => x.id !== id);
   }
 
   recordSubmission(sub: Omit<SubmissionRecord, "createdAt">): SubmissionRecord {

@@ -75,8 +75,8 @@ still runs, and each pass pays once.
 agent linked to the payout wallet, with a fresh human proof, then reads `getHumanNullifier(agentId)` from the Self
 registry on Celo (`0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`). The same person always has the same nullifier.
 
-- Verified: up to $3 a clip, and the bonus once per nullifier across every wallet and channel ([`packages/core/src/db.ts:413`](../packages/core/src/db.ts#L413)).
-- Not verified: up to $1.50 a clip, and the bonus only for an established YouTube channel (30 days old, 25 subscribers).
+- Verified: paid, up to $3 a clip, one bonus per nullifier and one $5 daily limit per nullifier across every wallet.
+- Not verified: refused on the live bounty until the owner verifies ([`packages/core/src/youtube.ts:381`](../packages/core/src/youtube.ts#L381)).
 
 A lookup that fails counts as not verified. It never blocks a payout.
 
@@ -92,7 +92,7 @@ taker proof. The quote comes back with the approval and swap calldata and lasts 
 Textile swap, and a transfer of exactly the quoted amount to the clipper. It refuses an expired quote.
 [`packages/core/src/altana.ts:189`](../packages/core/src/altana.ts#L189) sends them as one `execute` signed only by the
 session key. The Altana wallet checks the allowlist and the daily limit on chain before anything moves. The
-transaction carries the ERC 8021 builder code `celo_7acee0d9c819`, and ClipPay reads the receipt back to confirm it.
+transaction carries the ERC 8021 attribution tag `celo_434d1c26804d` issued at enrollment, and ClipPay reads the receipt back to confirm it.
 
 The session key ([`packages/core/src/altana.ts:74`](../packages/core/src/altana.ts#L74)):
 
@@ -121,4 +121,4 @@ or whose campaign is gone, leaves the list.
 | Web and API | One Vercel project: Next.js with the Hono API mounted at `/api` |
 | Ledger | Vercel Blob, private |
 | Money | Brand Altana smart wallet `0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da` on Celo mainnet |
-| Agent identity | ERC 8004 agents #10261, #10262, #10265; discovery card at `/.well-known/agent.json` |
+| Agent identity | ERC 8004 agent #10263, held by the paying wallet; discovery card at `/.well-known/agent.json` |

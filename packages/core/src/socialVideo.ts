@@ -41,7 +41,14 @@ export async function fetchLiveClip(url: string): Promise<LiveClip> {
     throw new Error("X posts are not supported yet. Paste a YouTube Short, TikTok or Instagram Reel.");
   }
   if (!platform) throw new Error("Paste a YouTube Short, TikTok or Instagram Reel link.");
-  const key = url.trim();
+  const key = (() => {
+    try {
+      const u = new URL(url.trim());
+      return `${u.hostname.replace(/^www\.|^m\./, "")}${u.pathname.replace(/\/$/, "")}`.toLowerCase();
+    } catch {
+      return url.trim();
+    }
+  })();
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return { ...hit.clip, dataPayment: null };
 

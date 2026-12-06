@@ -54,7 +54,7 @@ export function ComparisonSection() {
     {
       text:
         median !== null
-          ? `${Math.round(median / 1000)} seconds from claim to wallet (median of ${timed.length} real payout${timed.length === 1 ? "" : "s"})`
+          ? `${Math.round(median / 1000)} seconds from claim to wallet (median of ${timed.length} mainnet payout${timed.length === 1 ? "" : "s"} so far)`
           : "Measured on every payout and shown here once the first ones land",
     },
     { text: "Your own currency: naira, rupiah, reais or pesos" },

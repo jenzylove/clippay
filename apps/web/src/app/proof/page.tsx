@@ -23,14 +23,9 @@ const MAINNET_CONTRACTS = [
     address: "0xaC3DF9ABf80d0F5c020C06B04Cced27763355944",
   },
   {
-    name: "ERC-8004 IdentityRegistry (#10261, #10262, #10265)",
+    name: "ERC-8004 IdentityRegistry (agent #10263, held by the paying wallet)",
     track: "Core Mandatory",
     address: "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
-  },
-  {
-    name: "ERC-8004 ReputationRegistry (98/100 live feedback)",
-    track: "Core + Track 3",
-    address: "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63",
   },
 ];
 
@@ -84,8 +79,8 @@ export default function ProofPage() {
               Every payout, on chain.
             </h1>
             <p className="mt-2 max-w-2xl text-[16px] text-[#4A4F78]">
-              Every payout, x402 verification fee, ERC-8004 identity, reputation write, and Altana
-              session rule settled live on Celo Mainnet (42220).
+              Every payout, every view read the agent paid for over x402, its ERC-8004 identity, and every Altana
+              key given or switched off, live on Celo mainnet.
             </p>
           </div>
 
@@ -116,12 +111,12 @@ export default function ProofPage() {
           <div>
             <div className="text-[11px] text-[#6A6F98]">ERC-8021 Builder Code</div>
             <div className="mt-1 font-semibold text-[#D4146F]">
-              {health?.builderCode || "celo_7acee0d9c819"}
+              {health?.builderCode || "celo_434d1c26804d"}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[#6A6F98]">ERC-8004 Agent IDs</div>
-            <div className="mt-1 font-semibold text-[#0D0F2E]">#10261 · #10262 · #10265</div>
+            <div className="text-[11px] text-[#6A6F98]">ERC-8004 agent (paying wallet)</div>
+            <div className="mt-1 font-semibold text-[#0D0F2E]">#10263</div>
           </div>
           <div>
             <div className="text-[11px] text-[#6A6F98]">Altana Vault Balance</div>

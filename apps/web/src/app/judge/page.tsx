@@ -138,7 +138,7 @@ export default function JudgePage() {
           <Bullet n={1} tag="Live views">Reads every clip on YouTube, TikTok and Reels, and pays for TikTok and Reels data itself over x402</Bullet>
           <Bullet n={2} tag="Textile FX">Swaps dollars into naira, rupiah, real or peso at the live rate</Bullet>
           <Bullet n={3} tag="Altana">Pays from a brand key with a ${pct} a day limit. ClipPay never holds the money</Bullet>
-          <Bullet n={4} tag="Self">One bonus per real person, proven with a passport scan</Bullet>
+          <Bullet n={4} tag="Self">Only people a passport scan proves are real get paid, with one daily limit per person across all their wallets</Bullet>
         </ul>
 
         {stage === "intro" && (
@@ -172,7 +172,7 @@ export default function JudgePage() {
           <section className="mt-10 rounded-[28px] bg-[#1C34FF] p-6 text-white sm:p-8">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[12px] font-semibold text-white/70">Your bounty is live</p>
+                <p className="text-[12px] font-semibold text-white/70">Your test bounty is set</p>
                 <p className="mt-1 font-display text-[34px] font-black leading-none">{brandName}</p>
               </div>
               <button type="button" onClick={() => go("brand")} className="text-[12.5px] text-white/70 underline">
@@ -275,7 +275,7 @@ export default function JudgePage() {
                       <Check ok={!checks.promptInjectionDetected} label="Caption does not try to trick the agent" />
                       <li className="flex items-start gap-2 text-[#4A4F78]">
                         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                        {checks.humanVerified ? "Verified with Self: one person, one bonus." : "Not verified with Self. Clippers who verify get a higher cap and one bonus per person."}
+                        {checks.humanVerified ? "Verified with Self: one real person, one daily limit across all their wallets." : "Not verified with Self. Real bounties refuse this wallet until its owner verifies; your judge pass skips that step so you can try it."}
                       </li>
                     </ul>
                   </div>

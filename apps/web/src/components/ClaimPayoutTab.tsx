@@ -18,8 +18,6 @@ const CURRENCIES: Array<{ code: LocalCurrency; label: string; country: string }>
   { code: "IDRX", label: "IDRX", country: "Indonesia (Rupiah)" },
   { code: "wBRL", label: "wBRL", country: "Brazil (Real)" },
   { code: "wARS", label: "wARS", country: "Argentina (Peso)" },
-  { code: "wMXN", label: "wMXN", country: "Mexico (Peso)" },
-  { code: "wCOP", label: "wCOP", country: "Colombia (Peso)" },
 ];
 
 interface PreviewResult {
@@ -261,7 +259,7 @@ export function ClaimPayoutTab({
         <li><strong className="text-[#0D0F2E]">4.</strong> Press pay. The agent swaps dollars into your currency and sends it to your wallet.</li>
       </ol>
       <p className="mt-3 text-[12.5px] text-[#6A6F98]">
-        Every channel at least {selectedCampaign?.minChannelAgeDays ?? 30} days old with {selectedCampaign?.minChannelSubscribers ?? 25} or more subscribers gets a one time ${selectedCampaign?.postBonusUsdt ?? 1}. After that, each Short earns ${selectedCampaign?.ratePer1kUsdt ?? 2} per 1,000 new views, up to ${selectedCampaign?.maxPerClipUsdt ?? 3}.
+        Verified people get a one time ${selectedCampaign?.postBonusUsdt ?? 1}. After that, each Short earns ${selectedCampaign?.ratePer1kUsdt ?? 2} per 1,000 new views, up to ${selectedCampaign?.maxPerClipUsdt ?? 3}, and one person can earn up to $5 a day across all their wallets.
       </p>
     </div>
     <div className="grid gap-12 lg:grid-cols-12">
@@ -342,10 +340,9 @@ export function ClaimPayoutTab({
         {walletValid && selfVerified === false && (
           <div className="rounded-xl border border-[#DFE2F7] bg-[#F4F5FF] px-4 py-3.5 text-[13px] text-[#2C3160]">
             <p>
-              <strong className="text-[#0D0F2E]">Earn more by verifying you are a real person.</strong> Unverified clippers earn up to $
-              {selectedCampaign?.unverifiedMaxPerClipUsdt ?? 1.5} a Short. Verified clippers earn up to $
-              {selectedCampaign?.maxPerClipUsdt ?? 3} and get the bonus on any channel. You scan your passport once in the free
-              Self app; ClipPay never sees it.
+              <strong className="text-[#0D0F2E]">Verify you are a real person to get paid.</strong> This bounty pays only people
+              verified with Self, so nobody can farm it with many wallets. You scan your passport once in the free Self app;
+              ClipPay never sees it. Then you earn up to ${selectedCampaign?.maxPerClipUsdt ?? 3} a Short and a one time bonus.
             </p>
             {!selfLink ? (
               <button

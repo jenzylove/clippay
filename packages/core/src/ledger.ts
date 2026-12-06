@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
 import { del, get, put } from "@vercel/blob";
 import type { ClipPayDatabase, LedgerState } from "./db.js";
 
@@ -13,10 +14,12 @@ import type { ClipPayDatabase, LedgerState } from "./db.js";
 
 const STATE_PATH = "ledger/state.json";
 const LOCK_PATH = "ledger/lock.json";
-const LOCK_TTL_MS = 75_000;
-const LOCK_WAIT_MS = 45_000;
+// Longer than the longest function run (maxDuration 300 s), so a live payout never loses its lock.
+const LOCK_TTL_MS = 320_000;
+const LOCK_WAIT_MS = 15_000;
 
 const insideWrite = new AsyncLocalStorage<boolean>();
+let writesInFlight = 0;
 
 export function durableLedgerEnabled(): boolean {
   if (process.env.VITEST === "true") return false;
@@ -46,11 +49,11 @@ export async function pushLedger(db: ClipPayDatabase): Promise<void> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function acquireLock(): Promise<void> {
+async function acquireLock(owner: string): Promise<void> {
   const deadline = Date.now() + LOCK_WAIT_MS;
   while (Date.now() < deadline) {
     try {
-      await put(LOCK_PATH, JSON.stringify({ expiresAt: Date.now() + LOCK_TTL_MS }), {
+      await put(LOCK_PATH, JSON.stringify({ owner, expiresAt: Date.now() + LOCK_TTL_MS }), {
         access: "private",
         addRandomSuffix: false,
         allowOverwrite: false,
@@ -79,9 +82,22 @@ export class LedgerBusyError extends Error {
  * Runs a write under the store wide lock: load the latest ledger, run, save, unlock.
  * Nested calls (an internal request made inside a write) reuse the outer lock.
  */
+/** Save the ledger now, inside a write: used to store a pending receipt before money moves. */
+export async function checkpointLedger(db: ClipPayDatabase): Promise<void> {
+  if (durableLedgerEnabled() && insideWrite.getStore()) await pushLedger(db);
+}
+
+async function releaseLock(owner: string): Promise<void> {
+  // Only remove the lock if it is still ours
+  const held = await readJson<{ owner?: string }>(LOCK_PATH).catch(() => null);
+  if (held?.owner === owner) await del(LOCK_PATH).catch(() => undefined);
+}
+
 export async function withLedgerWrite<T>(db: ClipPayDatabase, fn: () => Promise<T>): Promise<T> {
   if (!durableLedgerEnabled() || insideWrite.getStore()) return fn();
-  await acquireLock();
+  const owner = randomUUID();
+  await acquireLock(owner);
+  writesInFlight++;
   try {
     await pullLedger(db);
     try {
@@ -91,12 +107,14 @@ export async function withLedgerWrite<T>(db: ClipPayDatabase, fn: () => Promise<
       await pushLedger(db);
     }
   } finally {
-    await del(LOCK_PATH).catch(() => undefined);
+    writesInFlight--;
+    await releaseLock(owner);
   }
 }
 
 export async function withLedgerRead<T>(db: ClipPayDatabase, fn: () => Promise<T>): Promise<T> {
   if (!durableLedgerEnabled() || insideWrite.getStore()) return fn();
-  await pullLedger(db);
+  // Never reload the shared ledger under a payout that is still running in this instance
+  if (writesInFlight === 0) await pullLedger(db);
   return fn();
 }

@@ -34,7 +34,7 @@ interface PreviewResp {
 const FAQS = [
   {
     q: "How do I start earning as a clipper?",
-    a: "Enter your Celo wallet to get your code, add the code and the brand tag to the caption of your Short, TikTok or Reel, then paste the link. People verified with Self, and established channels, get a one time $1 bonus, and every clip then earns from its new views.",
+    a: "Enter your Celo wallet to get your code, add the code and the brand tag to the caption of your Short, TikTok or Reel, then paste the link. Verify once with Self, a passport scan, and you get a one time $1 bonus, then every clip earns from its new views.",
   },
   {
     q: "How do brands or YouTubers request clips?",
@@ -42,11 +42,11 @@ const FAQS = [
   },
   {
     q: "Which wallets can receive local payouts?",
-    a: "Any Celo wallet works, including MiniPay, Valora and MetaMask. You pick Nigerian Naira (cNGN), Indonesian Rupiah (IDRX), Brazilian Real (wBRL), Argentine Peso (wARS) or Colombian Peso (wCOP). How much each currency can take depends on live Textile FX depth.",
+    a: "Any Celo wallet works, including MiniPay, Valora and MetaMask. You pick Nigerian Naira (cNGN), Indonesian Rupiah (IDRX), Brazilian Real (wBRL) or Argentine Peso (wARS). How much each currency can take depends on live Textile FX depth.",
   },
   {
     q: "How do you stop bots and fake views from draining a campaign?",
-    a: "The code in the description is made from the payout wallet, so nobody can claim a Short they do not own. Each Short is paid to one wallet only, and only for new views. Views with almost no likes or comments are refused. Above all, the agent's key has an on chain daily cap, so the most it could ever lose is that cap.",
+    a: "The code in the caption is made from the payout wallet, so nobody can claim a clip they do not own. Only people verified with Self are paid, and one person has one daily limit across all their wallets, so a farm of wallets earns nothing extra. Views without real likes are refused, and the agent's key has an on chain daily cap.",
   },
 ];
 
@@ -347,7 +347,7 @@ export function LandingSections({ campaigns }: Props) {
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <p className="max-w-2xl text-[14.5px] leading-relaxed text-[#4A4F78]">
                   Every payout converts automatically at live market rates into Nigerian Naira,
-                  Indonesian Rupiah, Brazilian Reais, Argentine Pesos or Colombian Pesos, and every
+                  Indonesian Rupiah, Brazilian Reais or Argentine Pesos, and every
                   payout is a public Celo mainnet transaction.
                 </p>
                 <Link

@@ -31,7 +31,7 @@ wBRL or wARS, seconds after the views are real.
 A brand posts a bounty: make short clips that mention us, paid per 1,000 views. A clipper posts a YouTube Short, TikTok
 or Instagram Reel and pastes the link. An agent reads the live views, checks the clip is really theirs and really about
 the brand, swaps the brand's USD₮ into the clipper's currency at a firm Textile FX quote, and pays from the brand's own
-wallet through an Altana key that can spend at most $10 a day. ClipPay never holds the money.
+wallet through an Altana key that can spend at most $10 a day. The money sits in the brand's wallet, not in a ClipPay account.
 
 > **What is real, in one box**
 >
@@ -51,7 +51,7 @@ The judge pass is in the submission form. It is never written in this repo.
 
 | Path | What you see | Minutes |
 |---|---|---|
-| [/judge](https://clippay-jet.vercel.app/judge), step 1 | You are the brand. Set the word clips must mention, then see the live brand wallet, its USD₮ balance and the key limits: $10 a day, 10 allowed contracts, the expiry. | 1 |
+| [/judge](https://clippay-jet.vercel.app/judge), step 1 | You are the brand. Set the word clips must mention, then see your test bounty and the key limits: $10 a day, an end date, and a key switched off on chain. 10 allowed contracts, the expiry. | 1 |
 | [/judge](https://clippay-jet.vercel.app/judge), step 2 | You are the clipper. Paste any public Short, TikTok or Reel that mentions your word, pick a currency and a wallet. Every check runs live. The pass waives only the ownership code. You get $1 in your currency with a Celoscan link. | 1 |
 | [/judge](https://clippay-jet.vercel.app/judge), step 3 | Try to cheat. The agent reads a popular Short with millions of views that never says your word, and refuses it. This is a dry run, so nothing moves. | 0.5 |
 | [/proof](https://clippay-jet.vercel.app/proof) | Every payout, data purchase, key grant and key revoke, each with its transaction. | 1 |
@@ -77,7 +77,7 @@ approve, swap and transfer to the clipper as one batch. Without Textile the clip
 
 ### Altana: the agent can pay, but only a little, and only where allowed
 
-The agent never holds the brand's key. It holds an Altana session key on the brand's smart wallet with a $10 a day
+Payouts only go through an Altana session key on the brand's smart wallet with a $10 a day
 USD₮ limit, an allowlist of 10 contracts (USD₮, USDC, Permit2, the Textile reactor and six local stablecoins) and an
 expiry. The brand can revoke it in one transaction. Without Altana the agent would need the brand's full key, and a
 bug or a bad caption could empty the wallet.
@@ -85,19 +85,30 @@ bug or a bad caption could empty the wallet.
 - Grant with limits and allowlist: [`packages/core/src/altana.ts:74`](packages/core/src/altana.ts#L74), allowlist at [`:88`](packages/core/src/altana.ts#L88), grant at [`:114`](packages/core/src/altana.ts#L114)
 - Every payout executes through the session: [`packages/core/src/altana.ts:189`](packages/core/src/altana.ts#L189)
 - Revoke: [`packages/core/src/altana.ts:365`](packages/core/src/altana.ts#L365), run end to end by [`packages/core/scripts/altana-revoke-proof.ts`](packages/core/scripts/altana-revoke-proof.ts)
-- Proof: [the key that made the first payouts was revoked](https://celoscan.io/tx/0x8fe7f1faf53daa0231affc57fb0d5f29c423880b3d356d4704887e581ca3d43f) and its next call was refused ("key hash 0xcb3c… is unknown"), then [a fresh key was granted](https://celoscan.io/tx/0xab0615fafc2844917820fb23af31d4483543de56865274a4b121734269853f4a) for the live campaign
+One honest limit today: Textile asks the paying wallet to sign "I control this wallet" before each firm quote, so the
+server keeps that wallet's owner key for that one signature. It never signs a transfer: every payout goes through the
+capped session key, and the team's own funding wallet key is not on the server. A Textile API key removes this signer.
+New keys are granted and switched off only from the brand's own machine
+([`packages/core/scripts/altana-revoke-proof.ts`](packages/core/scripts/altana-revoke-proof.ts)), never by the server.
 
-### Self: one bonus per real person
+- Proof: [the key that made the first payouts was revoked](https://celoscan.io/tx/0x8fe7f1faf53daa0231affc57fb0d5f29c423880b3d356d4704887e581ca3d43f) and its next call was refused by Altana before any transaction went out ("key hash 0xcb3c… is unknown"), then [a fresh key was granted](https://celoscan.io/tx/0xab0615fafc2844917820fb23af31d4483543de56865274a4b121734269853f4a) for the live campaign
+
+### Self: only real people are paid, one limit per person
 
 A clipper scans their passport once in the Self app, linked to their payout wallet. The agent reads the human
-nullifier for that agent from the Self registry on chain. Every agent the same person registers has the same
-nullifier, so the one time bonus and the higher cap ($3 a clip instead of $1.50) go to each human once, across all
-their wallets and channels. Without Self one person with ten wallets collects ten bonuses.
+nullifier for that agent from the Self registry on chain. On the live bounty:
+
+- A wallet with no verified person behind it is refused, with a plain message and a Verify with Self button.
+- A verified person is paid, and every agent and wallet that person registers shares one nullifier, so they share one
+  daily limit ($5 a day per person on this bounty) and one bonus.
+
+Without Self one person with ten wallets would collect ten times.
 
 - Read the nullifier: [`packages/core/src/humanTier.ts:25`](packages/core/src/humanTier.ts#L25), the `getHumanNullifier` call at [`:39`](packages/core/src/humanTier.ts#L39)
 - Start a verification: [`packages/core/src/humanTier.ts:46`](packages/core/src/humanTier.ts#L46)
-- Bonus once per human: [`packages/core/src/db.ts:413`](packages/core/src/db.ts#L413); higher cap for verified people: [`packages/core/src/youtube.ts:415`](packages/core/src/youtube.ts#L415)
-- Proof: the cNGN judge payout above was made to a Self verified wallet; its record in `/api/submissions?all=1` carries the human nullifier
+- Unverified refused: [`packages/core/src/youtube.ts:381`](packages/core/src/youtube.ts#L381)
+- One daily limit per person across wallets: [`packages/core/src/youtube.ts:434`](packages/core/src/youtube.ts#L434), summed by nullifier in [`packages/core/src/db.ts:423`](packages/core/src/db.ts#L423)
+- Tests for both: [`packages/core/tests/human-tier.test.ts`](packages/core/tests/human-tier.test.ts)
 
 ### x402: the agent buys its own data
 
@@ -111,8 +122,8 @@ Without x402 the agent could only pay YouTube clippers.
 
 ### Also on Celo
 
-- ERC 8021: every payout carries the builder code `celo_7acee0d9c819` ([`packages/core/src/celo.ts:40`](packages/core/src/celo.ts#L40)). Altana adds it to `execute` calls, so payouts carry it and grants and revokes do not.
-- ERC 8004: agents #10261, #10262 and #10265 are registered on the Celo identity registry ([#10262](https://celoscan.io/tx/0x7598713a8c3431f68c110c6d01bf119306ccf3819fb4ecb36ac7897fe11e0912), [#10265](https://celoscan.io/tx/0x95724055f1b07eeb7d833a703cc250bf4d39fcc1ffe248f25b408212ebdbf67c)). The discovery card is at [`/.well-known/agent.json`](https://clippay-jet.vercel.app/.well-known/agent.json).
+- ERC 8021: payouts carry the attribution tag `celo_434d1c26804d` issued at enrollment ([`packages/core/src/celo.ts:40`](packages/core/src/celo.ts#L40)). Altana appends it inside each `execute` call, so payouts carry it and grants and revokes do not. Payouts sent before Dec 6 carried a code we derived ourselves (`celo_7acee0d9c819`) before the issued tag was wired in.
+- ERC 8004: the paying wallet `0xEBCd…28da` holds agent [#10263](https://celo.blockscout.com/tx/0x23d577dd4b843e3799c0d8e5e779949e70adb972ed65fd61b4a2208b928b4ce1) on the Celo identity registry. The discovery card is at [`/.well-known/agent.json`](https://clippay-jet.vercel.app/.well-known/agent.json).
 - MiniPay: inside MiniPay the claim page fills the wallet by itself.
 
 ## Claims you can check

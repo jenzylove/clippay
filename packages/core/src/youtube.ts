@@ -29,6 +29,10 @@ export interface ClipCampaignRules {
   minChannelSubscribers?: number;
   /** Per Short cap for clippers who have not verified with Self */
   unverifiedMaxPerClipUsdt?: number;
+  /** Pay only clippers a Self passport scan proves are one real person */
+  requireSelfVerified?: boolean;
+  /** Most one person can earn per UTC day on this bounty, across all their wallets and agents */
+  humanDailyCapUsdt?: number;
 }
 
 /** Textile FX v2 will not fill a sell below 1 USD₮, so smaller earnings wait until they reach this. */
@@ -69,6 +73,7 @@ export interface ClipEvaluationResult {
     channelEstablished: boolean;
     channelBonusAlreadyPaid: boolean;
     humanVerified: boolean;
+    humanGatePassed: boolean;
   };
   metrics: {
     totalViews: number;
@@ -293,6 +298,8 @@ export function evaluateClipSubmission(params: {
   ownerBio?: string;
   /** Judge pass: replaces only the "you own this clip" check; one fixed payout per pass */
   judgePass?: boolean;
+  /** What this person (by Self nullifier) was already paid today on this bounty, over all wallets */
+  humanPaidTodayUsdt?: number;
   now?: number;
 }): ClipEvaluationResult {
   const {
@@ -308,6 +315,7 @@ export function evaluateClipSubmission(params: {
     humanBonusAlreadyPaid = false,
     ownerBio = "",
     judgePass = false,
+    humanPaidTodayUsdt = 0,
     now = Date.now(),
   } = params;
   const reasons: string[] = [];
@@ -327,9 +335,11 @@ export function evaluateClipSubmission(params: {
     );
   }
 
+  // Whole word: "@celo" must not match "@CeloAfricaDAO"
+  const brandWord = campaign.requiredTag.trim().toLowerCase();
   const brandMentionPassed =
-    campaign.requiredTag.trim() === "" ||
-    lowerFullText.includes(campaign.requiredTag.trim().toLowerCase());
+    brandWord === "" ||
+    new RegExp(`(^|[^a-z0-9_])${brandWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9_])`).test(lowerFullText);
   if (!brandMentionPassed) {
     reasons.push(`Add the campaign tag "${campaign.requiredTag}" to the title or description.`);
   }
@@ -353,10 +363,8 @@ export function evaluateClipSubmission(params: {
   }
 
   const likeRatio = video.viewCount > 0 ? video.likeCount / video.viewCount : 0;
-  const engagementSanityPassed =
-    video.viewCount < 500 ||
-    (video.likeCount >= 2 && likeRatio >= 0.002) ||
-    video.commentCount >= 2;
+  // Real views come with likes. Comments alone are easy to fake, so they no longer count.
+  const engagementSanityPassed = video.viewCount < 500 || (video.likeCount >= 2 && likeRatio >= 0.002);
   if (!engagementSanityPassed) {
     reasons.push(
       `The views look bought: ${video.viewCount} views but only ${video.likeCount} likes and ${video.commentCount} comments.`
@@ -367,6 +375,14 @@ export function evaluateClipSubmission(params: {
   const promptInjectionDetected = promptInjectionSignals.length > 0;
   if (promptInjectionDetected) {
     reasons.push("The description tries to give the payout agent instructions, so this clip is not paid.");
+  }
+
+  // Self gate: on bounties that require it, only a verified person is paid
+  const humanGatePassed = judgePass || !campaign.requireSelfVerified || humanVerified;
+  if (!humanGatePassed) {
+    reasons.push(
+      "This bounty pays only people verified with Self. Verify once with a passport scan, then claim again. It stops one person farming the budget with many wallets."
+    );
   }
 
   // Channel standing for the one time bonus
@@ -391,12 +407,9 @@ export function evaluateClipSubmission(params: {
       } else {
         postBonusUsdt = campaign.postBonusUsdt ?? 0;
       }
-    } else if (!channelEstablished) {
-      notes.push(
-        `Verify with Self to get the $${campaign.postBonusUsdt} bonus, or use a channel at least ${minAgeDays} days old with ${minSubs} or more subscribers.`
-      );
     } else {
-      postBonusUsdt = campaign.postBonusUsdt ?? 0;
+      // The bonus is once per person, so only a Self verified person can get it
+      notes.push(`Verify with Self to get the $${campaign.postBonusUsdt} bonus. It is once per person.`);
     }
   }
 
@@ -417,15 +430,25 @@ export function evaluateClipSubmission(params: {
     : Math.min(campaign.maxPerClipUsdt, campaign.unverifiedMaxPerClipUsdt ?? campaign.maxPerClipUsdt);
   const clipRoomLeft = Math.max(0, perClipCap - previouslyPaidUsdt);
   const remainingCampaignBudget = Math.max(0, campaign.totalBudgetUsdt - campaign.spentUsdt);
+  // One limit per person per day, shared by every wallet and agent that person uses
+  const humanRoomToday =
+    !judgePass && humanVerified && campaign.humanDailyCapUsdt
+      ? Math.max(0, campaign.humanDailyCapUsdt - humanPaidTodayUsdt)
+      : Number.POSITIVE_INFINITY;
   const cappedPayoutUsdt = Math.min(
     viewEarningsUsdt + postBonusUsdt,
     clipRoomLeft,
-    remainingCampaignBudget
+    remainingCampaignBudget,
+    humanRoomToday
   );
   const payoutUsdt = Math.floor(cappedPayoutUsdt * 1_000_000) / 1_000_000;
 
   if (remainingCampaignBudget < MIN_SETTLEMENT_USDT) {
     reasons.push("This campaign has run out of budget.");
+  } else if (humanRoomToday < MIN_SETTLEMENT_USDT) {
+    reasons.push(
+      `You reached today's limit of $${campaign.humanDailyCapUsdt} for one person on this bounty, across all your wallets. Claim again tomorrow.`
+    );
   } else if (clipRoomLeft <= 0) {
     reasons.push(
       humanVerified
@@ -445,6 +468,7 @@ export function evaluateClipSubmission(params: {
     publishDatePassed &&
     engagementSanityPassed &&
     !promptInjectionDetected &&
+    humanGatePassed &&
     payoutUsdt >= MIN_SETTLEMENT_USDT;
 
   return {
@@ -463,6 +487,7 @@ export function evaluateClipSubmission(params: {
       channelEstablished,
       channelBonusAlreadyPaid,
       humanVerified,
+      humanGatePassed,
     },
     metrics: {
       totalViews: video.viewCount,

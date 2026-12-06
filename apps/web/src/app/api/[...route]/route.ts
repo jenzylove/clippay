@@ -2,7 +2,7 @@ import { handle } from "hono/vercel";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 let cachedHandler: ((req: Request) => Response | Promise<Response>) | null = null;
 
@@ -22,8 +22,7 @@ async function safeHandle(req: Request): Promise<Response> {
     console.error("ClipPay API route error:", err);
     return Response.json(
       {
-        error: err instanceof Error ? err.message : String(err),
-        code: "CLIPPAY_API_INTERNAL_ERROR",
+        error: "Something went wrong on our side. Please try again in a minute.",
       },
       { status: 500 }
     );
