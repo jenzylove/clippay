@@ -38,6 +38,9 @@ export function getCeloRpcUrl(): string {
  * (or APP_HOSTNAME override). Used on both direct viem txs, Altana intents, and x402 headers.
  */
 export function getBuilderCode(): string {
+  // The attribution tag the hackathon issued at enrollment wins over any derived code
+  const issued = process.env.CELO_ATTRIBUTION_TAG?.trim();
+  if (issued) return issued;
   const host = process.env.APP_HOSTNAME?.trim();
   if (host) {
     return codeFromHostname(host);
