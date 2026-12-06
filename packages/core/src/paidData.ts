@@ -31,6 +31,17 @@ interface V1Requirement {
 const CELO_USDC = "0xcebA9300f2b948710d2653dD7B07f33A8B32118C".toLowerCase();
 
 export async function paidGatewayCall<T = unknown>(url: string, body: unknown): Promise<{ data: T; paidAtomic: string }> {
+  try {
+    return await paidGatewayCallOnce<T>(url, body);
+  } catch (err) {
+    // The provider sometimes fails a read without taking the payment; try once more with a fresh authorization
+    const msg = err instanceof Error ? err.message : "";
+    if (/"paymentSettled":false/.test(msg) && /"retryable":true/.test(msg)) return paidGatewayCallOnce<T>(url, body);
+    throw err;
+  }
+}
+
+async function paidGatewayCallOnce<T>(url: string, body: unknown): Promise<{ data: T; paidAtomic: string }> {
   const key = process.env.DATA_WALLET_PRIVATE_KEY?.trim() as Hex | undefined;
   if (!key) throw new Error("DATA_WALLET_PRIVATE_KEY is not set");
   const account = privateKeyToAccount(key);
@@ -79,6 +90,6 @@ export async function paidGatewayCall<T = unknown>(url: string, body: unknown): 
   ).toString("base64");
 
   const paid = await fetch(url, { ...init, headers: { ...init.headers, "X-PAYMENT": header } });
-  if (!paid.ok) throw new Error(`gateway ${paid.status}: ${(await paid.text()).slice(0, 200)}`);
+  if (!paid.ok) throw new Error(`gateway ${paid.status}: ${(await paid.text()).slice(0, 300)}`);
   return { data: (await paid.json()) as T, paidAtomic: req.maxAmountRequired };
 }
