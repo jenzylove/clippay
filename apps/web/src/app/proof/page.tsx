@@ -63,16 +63,16 @@ export default function ProofPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-[#0D0E11]">
+    <div className="min-h-screen bg-white text-[#0D0F2E]">
       <TopNav />
 
       <main className="mx-auto max-w-[1280px] px-6 py-14 sm:px-10">
-        <div className="flex flex-col justify-between gap-6 border-b border-[#ECEEF2] pb-10 md:flex-row md:items-end">
+        <div className="flex flex-col justify-between gap-6 border-b border-[#DFE2F7] pb-10 md:flex-row md:items-end">
           <div>
-            <h1 className="font-display text-[36px] font-extrabold tracking-[-0.04em] text-[#0D0E11] sm:text-[46px]">
-              On-chain proof ledger.
+            <h1 className="font-display text-[36px] font-black tracking-[-0.015em] text-[#0D0F2E] sm:text-[46px]">
+              Every payout, on chain.
             </h1>
-            <p className="mt-2 max-w-2xl text-[16px] text-[#525866]">
+            <p className="mt-2 max-w-2xl text-[16px] text-[#4A4F78]">
               Every payout, x402 verification fee, ERC-8004 identity, reputation write, and Altana
               session rule settled live on Celo Mainnet (42220).
             </p>
@@ -81,40 +81,40 @@ export default function ProofPage() {
           <button
             type="button"
             onClick={copyCmd}
-            className="inline-flex items-center gap-2 self-start rounded-full border border-[#D8DCE4] bg-white px-4 py-2 font-mono text-[12.5px] text-[#0D0E11] transition hover:border-[#0D0E11]"
+            className="inline-flex items-center gap-2 self-start rounded-full border border-[#C9CDF0] bg-white px-4 py-2 font-mono text-[12.5px] text-[#0D0F2E] transition hover:border-[#0D0F2E]"
           >
-            <Terminal className="h-3.5 w-3.5 text-[#15803D]" />
+            <Terminal className="h-3.5 w-3.5 text-[#D4146F]" />
             <span>npm run verify:proofs</span>
             {copied ? (
-              <Check className="h-3.5 w-3.5 text-[#15803D]" />
+              <Check className="h-3.5 w-3.5 text-[#D4146F]" />
             ) : (
-              <Copy className="h-3.5 w-3.5 text-[#6B7280]" />
+              <Copy className="h-3.5 w-3.5 text-[#6A6F98]" />
             )}
           </button>
         </div>
 
         {/* Live Telemetry Row */}
-        <div className="grid gap-6 border-b border-[#ECEEF2] py-8 font-mono text-[13px] sm:grid-cols-4">
+        <div className="grid gap-6 border-b border-[#DFE2F7] py-8 font-mono text-[13px] sm:grid-cols-4">
           <div>
-            <div className="text-[11px] text-[#7A8191]">Network</div>
-            <div className="mt-1 font-semibold text-[#0D0E11]">
+            <div className="text-[11px] text-[#6A6F98]">Network</div>
+            <div className="mt-1 font-semibold text-[#0D0F2E]">
               Celo Mainnet{" "}
               {health?.blockNumber ? `#${Number(health.blockNumber).toLocaleString()}` : "(42220)"}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[#7A8191]">ERC-8021 Builder Code</div>
-            <div className="mt-1 font-semibold text-[#15803D]">
+            <div className="text-[11px] text-[#6A6F98]">ERC-8021 Builder Code</div>
+            <div className="mt-1 font-semibold text-[#D4146F]">
               {health?.builderCode || "celo_7acee0d9c819"}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[#7A8191]">ERC-8004 Agent IDs</div>
-            <div className="mt-1 font-semibold text-[#0D0E11]">#10261 · #10262 · #10265</div>
+            <div className="text-[11px] text-[#6A6F98]">ERC-8004 Agent IDs</div>
+            <div className="mt-1 font-semibold text-[#0D0F2E]">#10261 · #10262 · #10265</div>
           </div>
           <div>
-            <div className="text-[11px] text-[#7A8191]">Altana Vault Balance</div>
-            <div className="mt-1 font-semibold text-[#0D0E11]">
+            <div className="text-[11px] text-[#6A6F98]">Altana Vault Balance</div>
+            <div className="mt-1 font-semibold text-[#0D0F2E]">
               {health?.altana.usdtBalance
                 ? `${Number(health.altana.usdtBalance).toFixed(2)} USD₮ / ${Number(health.altana.usdcBalance ?? 0).toFixed(2)} USDC`
                 : "Live on Celo"}
@@ -124,11 +124,11 @@ export default function ProofPage() {
 
         {/* Transactions Table */}
         <section className="py-12">
-          <h2 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#0D0E11]">
+          <h2 className="font-display text-[22px] font-black tracking-[-0.015em] text-[#0D0F2E]">
             Verified mainnet transactions ({proofs.length})
           </h2>
 
-          <div className="mt-6 divide-y divide-[#ECEEF2] border-y border-[#ECEEF2]">
+          <div className="mt-6 divide-y divide-[#DFE2F7] border-y border-[#DFE2F7]">
             {proofs.map((p) => (
               <div
                 key={p.id}
@@ -136,13 +136,13 @@ export default function ProofPage() {
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-mono text-[11px] font-semibold uppercase text-[#E63946]">
+                    <span className="font-mono text-[11px] font-semibold uppercase text-[#1C34FF]">
                       {p.category}
                     </span>
-                    <span className="text-[14.5px] font-semibold text-[#0D0E11]">{p.label}</span>
+                    <span className="text-[14.5px] font-semibold text-[#0D0F2E]">{p.label}</span>
                   </div>
                   {p.txHash && (
-                    <div className="mt-1 truncate font-mono text-[12px] text-[#7A8191]">
+                    <div className="mt-1 truncate font-mono text-[12px] text-[#6A6F98]">
                       {p.txHash}
                     </div>
                   )}
@@ -150,7 +150,7 @@ export default function ProofPage() {
 
                 <div className="flex shrink-0 items-center gap-4">
                   {p.erc8021Verified && (
-                    <span className="inline-flex items-center gap-1 font-mono text-[11.5px] font-semibold text-[#15803D]">
+                    <span className="inline-flex items-center gap-1 font-mono text-[11.5px] font-semibold text-[#D4146F]">
                       <CheckCircle2 className="h-3.5 w-3.5" /> ERC-8021
                     </span>
                   )}
@@ -159,12 +159,12 @@ export default function ProofPage() {
                       href={p.celoscanUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[12.5px] font-semibold text-[#0D0E11] underline decoration-[#D8DCE4] underline-offset-4 transition hover:text-[#E63946] hover:decoration-[#E63946]"
+                      className="inline-flex items-center gap-1 font-mono text-[12.5px] font-semibold text-[#0D0F2E] underline decoration-[#C9CDF0] underline-offset-4 transition hover:text-[#1C34FF] hover:decoration-[#1C34FF]"
                     >
                       Celoscan <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   ) : (
-                    <span className="font-mono text-[12px] text-[#7A8191]">Guarded</span>
+                    <span className="font-mono text-[12px] text-[#6A6F98]">Guarded</span>
                   )}
                 </div>
               </div>
@@ -174,24 +174,24 @@ export default function ProofPage() {
 
         {/* Contracts Directory */}
         <section className="py-6">
-          <h2 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#0D0E11]">
+          <h2 className="font-display text-[22px] font-black tracking-[-0.015em] text-[#0D0F2E]">
             Live Celo Mainnet contracts
           </h2>
-          <div className="mt-6 divide-y divide-[#ECEEF2] border-y border-[#ECEEF2]">
+          <div className="mt-6 divide-y divide-[#DFE2F7] border-y border-[#DFE2F7]">
             {MAINNET_CONTRACTS.map((c) => (
               <div
                 key={c.address}
                 className="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-center"
               >
                 <div>
-                  <div className="text-[14.5px] font-semibold text-[#0D0E11]">{c.name}</div>
-                  <div className="font-mono text-[12px] text-[#7A8191]">{c.track}</div>
+                  <div className="text-[14.5px] font-semibold text-[#0D0F2E]">{c.name}</div>
+                  <div className="font-mono text-[12px] text-[#6A6F98]">{c.track}</div>
                 </div>
                 <a
                   href={`https://celoscan.io/address/${c.address}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 font-mono text-[12.5px] text-[#0D0E11] hover:text-[#E63946]"
+                  className="inline-flex items-center gap-1.5 font-mono text-[12.5px] text-[#0D0F2E] hover:text-[#1C34FF]"
                 >
                   {c.address} <ExternalLink className="h-3.5 w-3.5" />
                 </a>

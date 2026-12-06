@@ -17,9 +17,9 @@ export function BrandKeyField() {
   }, []);
 
   return (
-    <div className="mb-8 rounded-xl border border-[#E6E8EE] bg-[#F8F9FB] px-4 py-3.5">
-      <label className="text-[13px] font-semibold text-[#0D0E11]">Brand key</label>
-      <p className="mt-0.5 text-[12.5px] text-[#525866]">
+    <div className="mb-8 rounded-xl border border-[#DFE2F7] bg-[#F4F5FF] px-4 py-3.5">
+      <label className="text-[13px] font-semibold text-[#0D0F2E]">Brand key</label>
+      <p className="mt-0.5 text-[12.5px] text-[#4A4F78]">
         Launching, pausing and testing a campaign is for the brand that funds it. Enter your brand key to unlock these buttons.
       </p>
       <div className="mt-2 flex gap-2">
@@ -31,7 +31,7 @@ export function BrandKeyField() {
             setSaved(false);
           }}
           placeholder="Brand key"
-          className="flex-1 rounded-lg border border-[#D8DCE4] bg-white px-3 py-2 font-mono text-[13px] outline-none focus:border-[#0D0E11]"
+          className="flex-1 rounded-lg border border-[#C9CDF0] bg-white px-3 py-2 font-mono text-[13px] outline-none focus:border-[#0D0F2E]"
         />
         <button
           type="button"
@@ -39,7 +39,7 @@ export function BrandKeyField() {
             window.localStorage.setItem(BRAND_KEY_STORAGE, value.trim());
             setSaved(true);
           }}
-          className="rounded-lg bg-[#0D0E11] px-4 py-2 text-[13px] font-semibold text-white"
+          className="rounded-lg bg-[#1C34FF] px-4 py-2 text-[13px] font-semibold text-white"
         >
           {saved ? "Saved" : "Save"}
         </button>

@@ -252,15 +252,15 @@ export function ClaimPayoutTab({
 
   return (
     <div>
-    <div className="mb-10 rounded-2xl border border-[#E6E8EE] bg-[#F8F9FB] px-5 py-5 sm:px-6">
-      <p className="text-[12px] font-semibold text-[#E63946]">Try it yourself in two minutes</p>
-      <ol className="mt-3 grid gap-3 text-[14px] leading-relaxed text-[#374151] sm:grid-cols-4">
-        <li><strong className="text-[#0D0E11]">1.</strong> Open this in MiniPay, or enter any Celo wallet. You get your code.</li>
-        <li><strong className="text-[#0D0E11]">2.</strong> Add the code and <strong>{selectedCampaign?.requiredTag ?? "@celo"}</strong> to the caption of any YouTube Short, TikTok or Instagram Reel you posted. On TikTok or Instagram you can put the code in your bio instead.</li>
-        <li><strong className="text-[#0D0E11]">3.</strong> Paste the Short&apos;s link and press Preview to see the live check.</li>
-        <li><strong className="text-[#0D0E11]">4.</strong> Press pay. The agent swaps dollars into your currency and sends it to your wallet.</li>
+    <div className="mb-10 rounded-2xl border border-[#DFE2F7] bg-[#F4F5FF] px-5 py-5 sm:px-6">
+      <p className="text-[12px] font-semibold text-[#1C34FF]">Try it yourself in two minutes</p>
+      <ol className="mt-3 grid gap-3 text-[14px] leading-relaxed text-[#2C3160] sm:grid-cols-4">
+        <li><strong className="text-[#0D0F2E]">1.</strong> Open this in MiniPay, or enter any Celo wallet. You get your code.</li>
+        <li><strong className="text-[#0D0F2E]">2.</strong> Add the code and <strong>{selectedCampaign?.requiredTag ?? "@celo"}</strong> to the caption of any YouTube Short, TikTok or Instagram Reel you posted. On TikTok or Instagram you can put the code in your bio instead.</li>
+        <li><strong className="text-[#0D0F2E]">3.</strong> Paste the Short&apos;s link and press Preview to see the live check.</li>
+        <li><strong className="text-[#0D0F2E]">4.</strong> Press pay. The agent swaps dollars into your currency and sends it to your wallet.</li>
       </ol>
-      <p className="mt-3 text-[12.5px] text-[#6B7280]">
+      <p className="mt-3 text-[12.5px] text-[#6A6F98]">
         Every channel at least {selectedCampaign?.minChannelAgeDays ?? 30} days old with {selectedCampaign?.minChannelSubscribers ?? 25} or more subscribers gets a one time ${selectedCampaign?.postBonusUsdt ?? 1}. After that, each Short earns ${selectedCampaign?.ratePer1kUsdt ?? 2} per 1,000 new views, up to ${selectedCampaign?.maxPerClipUsdt ?? 3}.
       </p>
     </div>
@@ -268,21 +268,21 @@ export function ClaimPayoutTab({
       <form onSubmit={handleClaim} className="space-y-6 lg:col-span-7">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
-            <h2 className="font-display text-[22px] font-bold tracking-[-0.025em] text-[#0D0E11]">
+            <h2 className="font-display text-[22px] font-black tracking-[-0.015em] text-[#0D0F2E]">
               Get paid for your Short
             </h2>
-            <p className="mt-1 text-[14.5px] text-[#525866]">
+            <p className="mt-1 text-[14.5px] text-[#4A4F78]">
               Enter your wallet, put your code in the Short&apos;s description, paste the link, get paid in your currency.
             </p>
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[13px] font-semibold text-[#0D0E11]">Active campaign</label>
+          <label className="text-[13px] font-semibold text-[#0D0F2E]">Active campaign</label>
           <select
             value={selectedCampaign?.id ?? ""}
             onChange={(e) => setCampaignId(e.target.value)}
-            className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 text-[14px] text-[#0D0E11] outline-none transition focus:border-[#0D0E11]"
+            className="w-full rounded-xl border border-[#C9CDF0] bg-white px-4 py-3 text-[14px] text-[#0D0F2E] outline-none transition focus:border-[#0D0F2E]"
           >
             {activeCampaigns.length === 0 ? (
               <option value="">No open campaigns right now</option>
@@ -298,11 +298,11 @@ export function ClaimPayoutTab({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label className="text-[13px] font-semibold text-[#0D0E11]">Payout currency</label>
+            <label className="text-[13px] font-semibold text-[#0D0F2E]">Payout currency</label>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as LocalCurrency)}
-              className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 text-[14px] text-[#0D0E11] outline-none transition focus:border-[#0D0E11]"
+              className="w-full rounded-xl border border-[#C9CDF0] bg-white px-4 py-3 text-[14px] text-[#0D0F2E] outline-none transition focus:border-[#0D0F2E]"
             >
               {CURRENCIES.map((cur) => (
                 <option key={cur.code} value={cur.code}>
@@ -313,11 +313,11 @@ export function ClaimPayoutTab({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[13px] font-semibold text-[#0D0E11]">
+            <label className="text-[13px] font-semibold text-[#0D0F2E]">
               {inMiniPay ? "Paying to your MiniPay wallet" : "Your Celo wallet"}
             </label>
             {inMiniPay ? (
-              <p className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 font-mono text-[13.5px] text-[#0D0E11]">
+              <p className="rounded-xl border border-[#FFD1E6] bg-[#FFF0F7] px-4 py-3 font-mono text-[13.5px] text-[#0D0F2E]">
                 {walletValid ? `${clipperWallet.slice(0, 6)}…${clipperWallet.slice(-4)}` : "Connecting…"}
               </p>
             ) : (
@@ -327,22 +327,22 @@ export function ClaimPayoutTab({
                 placeholder="0x… (MiniPay or any Celo wallet)"
                 value={clipperWallet}
                 onChange={(e) => setClipperWallet(e.target.value)}
-                className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 font-mono text-[13.5px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none transition focus:border-[#0D0E11]"
+                className="w-full rounded-xl border border-[#C9CDF0] bg-white px-4 py-3 font-mono text-[13.5px] text-[#0D0F2E] placeholder:text-[#9497BD] outline-none transition focus:border-[#0D0F2E]"
               />
             )}
           </div>
         </div>
 
         {walletValid && selfVerified === true && (
-          <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-[13px] text-[#166534]">
+          <div className="rounded-xl border border-[#FFD1E6] bg-[#FFF0F7] px-4 py-3 text-[13px] text-[#D4146F]">
             <strong>Verified human with Self.</strong> You can earn up to ${selectedCampaign?.maxPerClipUsdt ?? 3} a Short and get the
             one time bonus. The bonus is once per person, across all your wallets and channels.
           </div>
         )}
         {walletValid && selfVerified === false && (
-          <div className="rounded-xl border border-[#E6E8EE] bg-[#F8F9FB] px-4 py-3.5 text-[13px] text-[#374151]">
+          <div className="rounded-xl border border-[#DFE2F7] bg-[#F4F5FF] px-4 py-3.5 text-[13px] text-[#2C3160]">
             <p>
-              <strong className="text-[#0D0E11]">Earn more by verifying you are a real person.</strong> Unverified clippers earn up to $
+              <strong className="text-[#0D0F2E]">Earn more by verifying you are a real person.</strong> Unverified clippers earn up to $
               {selectedCampaign?.unverifiedMaxPerClipUsdt ?? 1.5} a Short. Verified clippers earn up to $
               {selectedCampaign?.maxPerClipUsdt ?? 3} and get the bonus on any channel. You scan your passport once in the free
               Self app; ClipPay never sees it.
@@ -352,7 +352,7 @@ export function ClaimPayoutTab({
                 type="button"
                 onClick={() => void startSelf()}
                 disabled={selfStarting}
-                className="mt-3 rounded-full bg-[#0D0E11] px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+                className="mt-3 rounded-full bg-[#1C34FF] px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
               >
                 {selfStarting ? "Opening…" : "Verify with Self"}
               </button>
@@ -360,33 +360,33 @@ export function ClaimPayoutTab({
               <div className="mt-3 flex flex-wrap items-center gap-4">
                 <a
                   href={selfLink.deepLink}
-                  className="rounded-full bg-[#0D0E11] px-4 py-2 text-[13px] font-semibold text-white"
+                  className="rounded-full bg-[#1C34FF] px-4 py-2 text-[13px] font-semibold text-white"
                 >
                   Open the Self app
                 </a>
-                <img src={selfLink.scanUrl} alt="Scan with the Self app" className="h-28 w-28 rounded-lg border border-[#E6E8EE]" />
-                <span className="text-[12.5px] text-[#6B7280]">Waiting for your scan… this updates by itself.</span>
+                <img src={selfLink.scanUrl} alt="Scan with the Self app" className="h-28 w-28 rounded-lg border border-[#DFE2F7]" />
+                <span className="text-[12.5px] text-[#6A6F98]">Waiting for your scan… this updates by itself.</span>
               </div>
             )}
           </div>
         )}
 
         {ownershipCode && (
-          <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3.5">
-            <p className="text-[13px] font-semibold text-[#0D0E11]">Your code</p>
+          <div className="rounded-xl border border-[#FFD1E6] bg-[#FFF0F7] px-4 py-3.5">
+            <p className="text-[13px] font-semibold text-[#0D0F2E]">Your code</p>
             <div className="mt-1.5 flex items-center gap-3">
-              <code className="font-mono text-[15px] font-bold text-[#15803D]">{ownershipCode}</code>
+              <code className="font-mono text-[15px] font-bold text-[#D4146F]">{ownershipCode}</code>
               <button
                 type="button"
                 onClick={() => {
                   void navigator.clipboard?.writeText(ownershipCode).then(() => setCopied(true));
                 }}
-                className="text-[12.5px] font-semibold text-[#0D0E11] underline underline-offset-4"
+                className="text-[12.5px] font-semibold text-[#0D0F2E] underline underline-offset-4"
               >
                 {copied ? "Copied" : "Copy"}
               </button>
             </div>
-            <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#525866]">
+            <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#4A4F78]">
               Put this code and <strong>{selectedCampaign?.requiredTag ?? "@celo"}</strong> in your Short&apos;s description.
               The code is made from your wallet, so only the person who owns the channel can point a Short at this wallet.
             </p>
@@ -394,7 +394,7 @@ export function ClaimPayoutTab({
         )}
 
         <div className="space-y-1.5">
-          <label className="text-[13px] font-semibold text-[#0D0E11]">Link to your Short, TikTok or Reel</label>
+          <label className="text-[13px] font-semibold text-[#0D0F2E]">Link to your Short, TikTok or Reel</label>
           <div className="flex gap-2.5">
             <input
               type="url"
@@ -402,13 +402,13 @@ export function ClaimPayoutTab({
               placeholder="youtube.com/shorts/…, tiktok.com/@you/video/…, or instagram.com/reel/…"
               value={videoUrl}
               onChange={(e) => setVideoUrl(e.target.value)}
-              className="flex-1 rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 text-[14px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none transition focus:border-[#0D0E11]"
+              className="flex-1 rounded-xl border border-[#C9CDF0] bg-white px-4 py-3 text-[14px] text-[#0D0F2E] placeholder:text-[#9497BD] outline-none transition focus:border-[#0D0F2E]"
             />
             <button
               type="button"
               onClick={() => void runPreview()}
               disabled={previewLoading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0D0E11] bg-white px-4 py-3 text-[13.5px] font-semibold text-[#0D0E11] transition hover:bg-[#0D0E11] hover:text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0D0F2E] bg-white px-4 py-3 text-[13.5px] font-semibold text-[#0D0F2E] transition hover:bg-[#1C34FF] hover:text-white disabled:opacity-50"
             >
               <PlayCircle className="h-4 w-4" />
               {previewLoading ? "Checking..." : "Preview"}
@@ -417,7 +417,7 @@ export function ClaimPayoutTab({
         </div>
 
         {error && (
-          <div className="border-l-2 border-[#E63946] bg-[#FEF2F2] px-4 py-3 text-[13.5px] text-[#991B1B]">
+          <div className="border-l-2 border-[#1C34FF] bg-[#FCEFF4] px-4 py-3 text-[13.5px] text-[#8A1A4A]">
             {error}
           </div>
         )}
@@ -425,7 +425,7 @@ export function ClaimPayoutTab({
         <button
           type="submit"
           disabled={claiming || activeCampaigns.length === 0}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#E63946] px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_26px_rgba(230,57,70,0.2)] transition hover:bg-[#d32f3d] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C34FF] px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_12px_26px_rgba(28,52,255,0.2)] transition hover:bg-[#1428D6] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
           {claiming ? "Checking your Short and paying you..." : `Check my Short and pay me in ${currency}`}
@@ -433,10 +433,10 @@ export function ClaimPayoutTab({
       </form>
 
       {/* Right Inspection Column — clean hairline division, zero card-in-card */}
-      <div className="border-t border-[#ECEEF2] pt-8 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+      <div className="border-t border-[#DFE2F7] pt-8 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
         {preview && (
           <div className="space-y-5">
-            <div className="text-[12px] font-semibold text-[#15803D]">
+            <div className="text-[12px] font-semibold text-[#D4146F]">
               Live from YouTube
             </div>
             <div className="flex gap-4">
@@ -446,16 +446,16 @@ export function ClaimPayoutTab({
                 className="h-20 w-28 rounded-xl object-cover"
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-bold text-[#0D0E11]">
+                <p className="truncate text-[15px] font-bold text-[#0D0F2E]">
                   {preview.video.title}
                 </p>
-                <p className="text-[13px] text-[#6B7280]">{preview.video.channelTitle}</p>
-                <div className="mt-2.5 flex flex-wrap gap-4 font-mono text-[12px] text-[#0D0E11]">
-                  <span className="inline-flex items-center gap-1 text-[#15803D]">
+                <p className="text-[13px] text-[#6A6F98]">{preview.video.channelTitle}</p>
+                <div className="mt-2.5 flex flex-wrap gap-4 font-mono text-[12px] text-[#0D0F2E]">
+                  <span className="inline-flex items-center gap-1 text-[#D4146F]">
                     <Eye className="h-3.5 w-3.5" />
                     {preview.video.viewCount.toLocaleString()}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[#525866]">
+                  <span className="inline-flex items-center gap-1 text-[#4A4F78]">
                     <ThumbsUp className="h-3.5 w-3.5" />
                     {preview.video.likeCount.toLocaleString()}
                   </span>
@@ -464,7 +464,7 @@ export function ClaimPayoutTab({
             </div>
 
             {preview.evaluation && (
-              <div className="divide-y divide-[#ECEEF2] border-y border-[#ECEEF2] text-[13px]">
+              <div className="divide-y divide-[#DFE2F7] border-y border-[#DFE2F7] text-[13px]">
                 <CheckRow
                   label={`Your code (${preview.evaluation.checks.requiredOwnershipTag})`}
                   ok={preview.evaluation.checks.ownershipTagPassed}
@@ -488,24 +488,24 @@ export function ClaimPayoutTab({
                   ok={!preview.evaluation.checks.promptInjectionDetected}
                 />
                 <div className="flex items-center justify-between py-3 font-mono text-[13px]">
-                  <span className="text-[#525866]">
+                  <span className="text-[#4A4F78]">
                     New views: {preview.evaluation.metrics.deltaViews.toLocaleString()}
                   </span>
-                  <span className="font-bold text-[#15803D]">
+                  <span className="font-bold text-[#D4146F]">
                     {preview.evaluation.approved
                       ? `You get $${preview.evaluation.payoutUsdt.toFixed(2)}`
                       : "Not ready to pay yet"}
                   </span>
                 </div>
                 {preview.evaluation.approved && (preview.evaluation.notes?.length ?? 0) > 0 && (
-                  <ul className="space-y-1.5 py-3 text-[12.5px] leading-relaxed text-[#525866]">
+                  <ul className="space-y-1.5 py-3 text-[12.5px] leading-relaxed text-[#4A4F78]">
                     {preview.evaluation.notes!.map((r) => (
                       <li key={r}>{r}</li>
                     ))}
                   </ul>
                 )}
                 {preview.evaluation.reasons.length > 0 && (
-                  <ul className="space-y-1.5 py-3 text-[12.5px] leading-relaxed text-[#991B1B]">
+                  <ul className="space-y-1.5 py-3 text-[12.5px] leading-relaxed text-[#8A1A4A]">
                     {preview.evaluation.reasons.map((r) => (
                       <li key={r}>{r}</li>
                     ))}
@@ -517,29 +517,29 @@ export function ClaimPayoutTab({
         )}
 
         {preview && !preview.evaluation && (
-          <p className="mt-4 text-[13px] text-[#525866]">Enter your wallet to see whether this Short can be paid.</p>
+          <p className="mt-4 text-[13px] text-[#4A4F78]">Enter your wallet to see whether this Short can be paid.</p>
         )}
 
         {claimResult && (
-          <div className="mt-6 space-y-4 border-t border-[#ECEEF2] pt-6">
-            <div className="flex items-center gap-2 text-[#15803D]">
+          <div className="mt-6 space-y-4 border-t border-[#DFE2F7] pt-6">
+            <div className="flex items-center gap-2 text-[#D4146F]">
               <ShieldCheck className="h-5 w-5" />
-              <h3 className="font-display text-[18px] font-bold">
+              <h3 className="font-display text-[18px] font-black">
                 {claimResult.approved ? "You have been paid" : "Not paid"}
               </h3>
             </div>
 
             {claimResult.textileQuote && (
-              <div className="divide-y divide-[#ECEEF2] border-y border-[#ECEEF2] text-[13px]">
+              <div className="divide-y divide-[#DFE2F7] border-y border-[#DFE2F7] text-[13px]">
                 <div className="flex justify-between py-2.5">
-                  <span className="text-[#525866]">Corridor</span>
-                  <span className="font-mono font-semibold text-[#0D0E11]">
+                  <span className="text-[#4A4F78]">Corridor</span>
+                  <span className="font-mono font-semibold text-[#0D0F2E]">
                     {claimResult.textileQuote.corridor}
                   </span>
                 </div>
                 <div className="flex justify-between py-2.5">
-                  <span className="text-[#525866]">Amount sent</span>
-                  <span className="font-mono font-bold text-[#15803D]">
+                  <span className="text-[#4A4F78]">Amount sent</span>
+                  <span className="font-mono font-bold text-[#D4146F]">
                     {claimResult.textileQuote.buyAmountFormatted} {currency}
                   </span>
                 </div>
@@ -559,11 +559,11 @@ export function ClaimPayoutTab({
 
         {!preview && !claimResult && (
           <div className="space-y-3">
-            <div className="text-[12px] font-semibold text-[#7A8191]">How it works</div>
-            <h3 className="font-display text-[20px] font-bold tracking-[-0.02em] text-[#0D0E11]">
+            <div className="text-[12px] font-semibold text-[#6A6F98]">How it works</div>
+            <h3 className="font-display text-[20px] font-black tracking-[-0.015em] text-[#0D0F2E]">
               Real views, checked live.
             </h3>
-            <p className="text-[14.5px] leading-relaxed text-[#525866]">
+            <p className="text-[14.5px] leading-relaxed text-[#4A4F78]">
               Paste your Short and press <strong>Preview</strong> to see its live views and what it can earn
               before anything is paid. Earnings go out once a Short has earned $1.
             </p>
@@ -578,13 +578,13 @@ export function ClaimPayoutTab({
 function CheckRow({ label, ok }: { label: string; ok: boolean }) {
   return (
     <div className="flex items-center justify-between py-2.5">
-      <span className="text-[#374151]">{label}</span>
+      <span className="text-[#2C3160]">{label}</span>
       {ok ? (
-        <span className="inline-flex items-center gap-1 font-mono text-[12px] font-semibold text-[#15803D]">
+        <span className="inline-flex items-center gap-1 font-mono text-[12px] font-semibold text-[#D4146F]">
           <CheckCircle2 className="h-3.5 w-3.5" /> Pass
         </span>
       ) : (
-        <span className="inline-flex items-center gap-1 font-mono text-[12px] font-semibold text-[#E63946]">
+        <span className="inline-flex items-center gap-1 font-mono text-[12px] font-semibold text-[#1C34FF]">
           <XCircle className="h-3.5 w-3.5" /> Missing
         </span>
       )}
@@ -598,7 +598,7 @@ function TxLink({ label, url }: { label: string; url: string }) {
       href={url}
       target="_blank"
       rel="noreferrer"
-      className="flex items-center justify-between border-b border-[#ECEEF2] py-2 font-mono text-[12.5px] text-[#0D0E11] transition hover:text-[#E63946]"
+      className="flex items-center justify-between border-b border-[#DFE2F7] py-2 font-mono text-[12.5px] text-[#0D0F2E] transition hover:text-[#1C34FF]"
     >
       <span>{label}</span>
       <ExternalLink className="h-3.5 w-3.5" />

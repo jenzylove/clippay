@@ -2,70 +2,74 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LogoMark } from "@/components/Logo";
 
 interface Props {
   rightSlot?: React.ReactNode;
+  /** "cobalt" sits on the blue hero; "light" is the white app pages. */
+  tone?: "cobalt" | "light";
 }
 
-export function TopNav({ rightSlot }: Props) {
+export function TopNav({ rightSlot, tone = "light" }: Props) {
   const pathname = usePathname();
+  const onBlue = tone === "cobalt";
+
+  const linkBase = onBlue ? "text-white/70 hover:text-white" : "text-[#4A4F78] hover:text-[#0D0F2E]";
+  const linkOn = onBlue ? "text-white" : "text-[#0D0F2E]";
+
+  const link = (href: string, label: string) => (
+    <Link
+      href={href}
+      className={`transition ${linkBase} ${pathname === href ? `${linkOn} font-extrabold` : ""}`}
+    >
+      {label}
+    </Link>
+  );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#ECEEF2] bg-white/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-6 sm:px-10">
+    <header
+      className={`sticky top-0 z-50 ${
+        onBlue ? "bg-[#1C34FF]" : "border-b border-[#DFE2F7] bg-white/90 backdrop-blur-xl"
+      }`}
+    >
+      <div className="mx-auto flex h-[72px] max-w-[1296px] items-center justify-between gap-4 px-5 sm:px-10">
         <Link href="/" className="group flex items-center gap-2.5">
-          <span className="relative flex h-7 w-7 items-center justify-center rounded-[8px] bg-[#0D0E11] transition-transform duration-200 group-hover:scale-105">
-            <span className="h-2 w-2 rounded-full bg-[#E63946] shadow-[0_0_8px_rgba(230,57,70,0.8)]" />
+          <span className="transition-transform duration-200 group-hover:scale-105">
+            <LogoMark size={34} tone={onBlue ? "light" : "dark"} />
           </span>
-          <span className="font-display text-[19px] font-bold tracking-[-0.03em] text-[#0D0E11]">
+          <span
+            className={`font-display text-[27px] font-black leading-none tracking-[-0.01em] ${
+              onBlue ? "text-white" : "text-[#0D0F2E]"
+            }`}
+          >
             ClipPay
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-8 text-[14px] font-medium text-[#5C6270] md:flex">
-          <Link href="/#calculator" className="transition hover:text-[#0D0E11]">
-            Earnings
-          </Link>
-          <Link href="/#how-it-works" className="transition hover:text-[#0D0E11]">
-            How it works
-          </Link>
-          <Link
-            href="/studio"
-            className={`transition hover:text-[#0D0E11] ${
-              pathname === "/studio" ? "font-semibold text-[#0D0E11]" : ""
-            }`}
-          >
-            Bounties &amp; studio
-          </Link>
-          <Link
-            href="/proof"
-            className={`transition hover:text-[#0D0E11] ${
-              pathname === "/proof" ? "font-semibold text-[#0D0E11]" : ""
-            }`}
-          >
-            Proof
-          </Link>
+        <nav className="hidden items-center gap-8 text-[17px] font-bold md:flex">
+          {link("/#calculator", "Earnings")}
+          {link("/#how-it-works", "How it works")}
+          {link("/studio", "Bounties and studio")}
+          {link("/proof", "Proof")}
+        </nav>
+
+        <div className="flex items-center gap-4 sm:gap-5">
+          {rightSlot}
           <Link
             href="/judge"
-            className={`transition hover:text-[#0D0E11] ${
-              pathname === "/judge" ? "font-semibold text-[#0D0E11]" : ""
+            className={`text-[17px] font-extrabold underline decoration-2 underline-offset-[6px] transition ${
+              onBlue
+                ? "text-white decoration-white/35 hover:decoration-white"
+                : "text-[#0D0F2E] decoration-[#C9CDF0] hover:decoration-[#1C34FF]"
             }`}
           >
             For judges
           </Link>
-        </nav>
-
-        <div className="flex items-center gap-3">
-          {rightSlot}
-          <Link
-            href="/studio?tab=launch"
-            className="hidden rounded-full border border-[#D8DCE4] px-4 py-2 text-[13.5px] font-semibold text-[#0D0E11] transition hover:border-[#0D0E11] sm:inline-block"
-          >
-            Post a bounty
-          </Link>
           <Link
             href="/studio"
-            className="rounded-full bg-[#0D0E11] px-5 py-2.5 text-[13.5px] font-semibold text-white transition hover:bg-[#E63946]"
+            className={`hidden rounded-full px-5 pb-2.5 pt-2 text-[17px] font-black transition sm:inline-block ${
+              onBlue ? "bg-white text-[#1C34FF] hover:bg-[#FFB8D9]" : "bg-[#1C34FF] text-white hover:bg-[#1428D6]"
+            }`}
           >
             Start clipping
           </Link>

@@ -62,21 +62,21 @@ export function ComparisonSection() {
   ];
 
   return (
-    <section className="border-b border-[#ECEEF2] bg-white">
+    <section className="border-b border-[#DFE2F7] bg-white">
       <div className="mx-auto max-w-[1280px] px-6 py-20 sm:px-10">
-        <h2 className="font-display text-[32px] font-bold leading-[1.1] tracking-[-0.035em] text-[#0D0E11] sm:text-[40px]">
+        <h2 className="font-display text-[32px] font-black leading-[1.1] tracking-[-0.015em] text-[#0D0F2E] sm:text-[40px]">
           How ClipPay compares
         </h2>
-        <p className="mt-3 max-w-2xl text-[16px] text-[#525866]">
+        <p className="mt-3 max-w-2xl text-[16px] text-[#4A4F78]">
           Their numbers come from the linked pages. Ours are measured on real payouts and shown live, so this table can only get
           more honest.
         </p>
         <div className="mt-10 overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-[14px]">
             <thead>
-              <tr className="border-b border-[#ECEEF2] text-[12.5px] text-[#7A8191]">
+              <tr className="border-b border-[#DFE2F7] text-[12.5px] text-[#6A6F98]">
                 <th className="py-3 pr-4 font-semibold" />
-                <th className="py-3 pr-4 font-semibold text-[#15803D]">ClipPay</th>
+                <th className="py-3 pr-4 font-semibold text-[#1C34FF]">ClipPay</th>
                 {RIVALS.map((r) => (
                   <th key={r} className="py-3 pr-4 font-semibold">
                     {r}
@@ -84,16 +84,16 @@ export function ComparisonSection() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#ECEEF2]">
+            <tbody className="divide-y divide-[#DFE2F7]">
               {ROWS.map((row, i) => (
                 <tr key={row.label} className="align-top">
-                  <td className="py-4 pr-4 font-semibold text-[#0D0E11]">{row.label}</td>
-                  <td className="py-4 pr-4 font-semibold text-[#15803D]">{ours[i]?.text}</td>
+                  <td className="py-4 pr-4 font-semibold text-[#0D0F2E]">{row.label}</td>
+                  <td className="py-4 pr-4 font-semibold text-[#1C34FF]">{ours[i]?.text}</td>
                   {row.cells.map((cell, j) => (
-                    <td key={j} className="py-4 pr-4 text-[#525866]">
+                    <td key={j} className="py-4 pr-4 text-[#4A4F78]">
                       {cell.text}
                       {cell.source && (
-                        <a href={cell.source} target="_blank" rel="noreferrer" className="ml-1 text-[12px] text-[#7A8191] underline">
+                        <a href={cell.source} target="_blank" rel="noreferrer" className="ml-1 text-[12px] text-[#6A6F98] underline">
                           source
                         </a>
                       )}
@@ -102,13 +102,13 @@ export function ComparisonSection() {
                 </tr>
               ))}
               <tr className="align-top">
-                <td className="py-4 pr-4 font-semibold text-[#0D0E11]">Stopping clipping farms</td>
-                <td className="py-4 pr-4 font-semibold text-[#15803D]">
+                <td className="py-4 pr-4 font-semibold text-[#0D0F2E]">Stopping clipping farms</td>
+                <td className="py-4 pr-4 font-semibold text-[#1C34FF]">
                   One bonus per real person, checked with Self. Bought views refused. Every refusal is explained.
                 </td>
-                <td className="py-4 pr-4 text-[#525866]">Manual review</td>
-                <td className="py-4 pr-4 text-[#525866]">Manual review</td>
-                <td className="py-4 pr-4 text-[#525866]">Manual review</td>
+                <td className="py-4 pr-4 text-[#4A4F78]">Manual review</td>
+                <td className="py-4 pr-4 text-[#4A4F78]">Manual review</td>
+                <td className="py-4 pr-4 text-[#4A4F78]">Manual review</td>
               </tr>
             </tbody>
           </table>

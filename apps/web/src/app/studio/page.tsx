@@ -91,17 +91,17 @@ function StudioContent() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-[#0D0E11]">
+    <div className="min-h-screen bg-white text-[#0D0F2E]">
       <TopNav />
 
       <main className="mx-auto max-w-[1280px] px-6 py-12 sm:px-10">
         {/* Studio Header & Hairline Tabs */}
-        <div className="flex flex-col justify-between gap-6 border-b border-[#ECEEF2] pb-8 md:flex-row md:items-end">
+        <div className="flex flex-col justify-between gap-6 border-b border-[#DFE2F7] pb-8 md:flex-row md:items-end">
           <div>
-            <h1 className="font-display text-[34px] font-extrabold tracking-[-0.04em] text-[#0D0E11] sm:text-[42px]">
+            <h1 className="font-display text-[34px] font-black tracking-[-0.015em] text-[#0D0F2E] sm:text-[42px]">
               ClipPay Studio
             </h1>
-            <p className="mt-1.5 text-[15.5px] text-[#525866]">
+            <p className="mt-1.5 text-[15.5px] text-[#4A4F78]">
               Get paid in your own currency for Shorts, or get Shorts made about you.
             </p>
           </div>
@@ -123,20 +123,20 @@ function StudioContent() {
         </div>
 
         {/* Live Single-Line Rates & Vault Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#ECEEF2] py-4 text-[13px] text-[#525866]">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DFE2F7] py-4 text-[13px] text-[#4A4F78]">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
             {health?.altana.usdtBalance && (
               <span>
                 Bounty money ready to pay{" "}
-                <strong className="font-semibold text-[#0D0E11]">
+                <strong className="font-semibold text-[#0D0F2E]">
                   ${Number(health.altana.usdtBalance).toFixed(2)}
                 </strong>
               </span>
             )}
-            {liveRates.length > 0 && <span className="text-[#7A8191]">Today, $1 gets you</span>}
+            {liveRates.length > 0 && <span className="text-[#6A6F98]">Today, $1 gets you</span>}
             {liveRates.map((r) => (
               <span key={r.currency}>
-                <strong className="font-semibold text-[#15803D]">
+                <strong className="font-semibold text-[#D4146F]">
                   {Number(r.indicativeRatePerUsdt).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </strong>{" "}
                 {r.currency}
@@ -147,7 +147,7 @@ function StudioContent() {
             type="button"
             onClick={() => void loadCorridors()}
             disabled={corridorsLoading}
-            className="inline-flex items-center gap-1.5 text-[12px] text-[#525866] transition hover:text-[#0D0E11] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 text-[12px] text-[#4A4F78] transition hover:text-[#0D0F2E] disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${corridorsLoading ? "animate-spin" : ""}`} />
             Refresh rates
@@ -155,7 +155,7 @@ function StudioContent() {
         </div>
 
         {apiOffline && (
-          <div className="mt-6 border-l-2 border-[#E63946] bg-[#FEF2F2] px-4 py-3 text-[14px] text-[#991B1B]">
+          <div className="mt-6 border-l-2 border-[#1C34FF] bg-[#FCEFF4] px-4 py-3 text-[14px] text-[#8A1A4A]">
             ClipPay is not reachable right now. Please refresh the page in a moment.
           </div>
         )}
@@ -184,13 +184,13 @@ function StudioContent() {
 
         {/* Recent Claims Hairline Table */}
         {submissions.length > 0 && (
-          <section className="border-t border-[#ECEEF2] pt-10">
-            <h2 className="font-display text-[20px] font-bold tracking-[-0.025em] text-[#0D0E11]">
+          <section className="border-t border-[#DFE2F7] pt-10">
+            <h2 className="font-display text-[20px] font-black tracking-[-0.015em] text-[#0D0F2E]">
               Recent verified claims
             </h2>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-[13px]">
-                <thead className="border-b border-[#ECEEF2] font-mono text-[11px] text-[#7A8191]">
+                <thead className="border-b border-[#DFE2F7] font-mono text-[11px] text-[#6A6F98]">
                   <tr>
                     <th className="pb-3 pr-4">Video</th>
                     <th className="pb-3 pr-4">Wallet</th>
@@ -199,16 +199,16 @@ function StudioContent() {
                     <th className="pb-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F3F6]">
+                <tbody className="divide-y divide-[#DFE2F7]">
                   {submissions.map((s) => (
-                    <tr key={s.id} className="text-[#0D0E11]">
+                    <tr key={s.id} className="text-[#0D0F2E]">
                       <td className="py-3 pr-4 font-medium">{s.videoTitle}</td>
-                      <td className="py-3 pr-4 font-mono text-[#15803D]">{s.clipperWallet.slice(0, 6)}…{s.clipperWallet.slice(-4)}</td>
+                      <td className="py-3 pr-4 font-mono text-[#D4146F]">{s.clipperWallet.slice(0, 6)}…{s.clipperWallet.slice(-4)}</td>
                       <td className="py-3 pr-4 font-mono">{s.paidDeltaViews.toLocaleString()}</td>
-                      <td className="py-3 pr-4 font-mono font-semibold text-[#0D0E11]">
+                      <td className="py-3 pr-4 font-mono font-semibold text-[#0D0F2E]">
                         {s.payoutLocalFormatted}
                       </td>
-                      <td className="py-3 font-mono text-[12px] uppercase text-[#525866]">
+                      <td className="py-3 font-mono text-[12px] uppercase text-[#4A4F78]">
                         {s.status}
                       </td>
                     </tr>
@@ -238,17 +238,17 @@ function OpenBountiesBoard({
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-[#E63946]">
+          <p className="text-[12.5px] font-semibold uppercase tracking-[0.14em] text-[#1C34FF]">
             Open bounties
           </p>
-          <h2 className="mt-1.5 font-display text-[26px] font-extrabold tracking-[-0.03em] text-[#0D0E11]">
+          <h2 className="mt-1.5 font-display text-[26px] font-black tracking-[-0.015em] text-[#0D0F2E]">
             Pick a video, cut a Short, get paid per 1,000 views.
           </h2>
         </div>
         <button
           type="button"
           onClick={onPostBounty}
-          className="inline-flex items-center gap-2 self-start rounded-full border border-[#D8DCE4] bg-white px-5 py-2.5 text-[13.5px] font-semibold text-[#0D0E11] transition hover:border-[#0D0E11] sm:self-auto"
+          className="inline-flex items-center gap-2 self-start rounded-full border border-[#C9CDF0] bg-white px-5 py-2.5 text-[13.5px] font-semibold text-[#0D0F2E] transition hover:border-[#0D0F2E] sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           Request clippers for your video
@@ -256,24 +256,24 @@ function OpenBountiesBoard({
       </div>
 
       {campaigns.length === 0 ? (
-        <div className="rounded-3xl border border-[#ECEEF2] bg-[#F7F8FA] p-10 text-center">
-          <p className="font-display text-[20px] font-bold text-[#0D0E11]">
+        <div className="rounded-3xl border border-[#DFE2F7] bg-[#F4F5FF] p-10 text-center">
+          <p className="font-display text-[20px] font-black text-[#0D0F2E]">
             No active bounties right now
           </p>
-          <p className="mt-2 text-[14.5px] text-[#525866]">
+          <p className="mt-2 text-[14.5px] text-[#4A4F78]">
             Creators and brands can fund a capped clipping bounty in seconds.
           </p>
           <button
             type="button"
             onClick={onPostBounty}
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#E63946] px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-[#d32f3d]"
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#1C34FF] px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-[#1428D6]"
           >
             Post the first bounty
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
       ) : (
-        <div className="divide-y divide-[#ECEEF2] border-y border-[#ECEEF2]">
+        <div className="divide-y divide-[#DFE2F7] border-y border-[#DFE2F7]">
           {campaigns.map((camp, idx) => {
             const remaining = Math.max(0, camp.totalBudgetUsdt - camp.spentUsdt);
             const pctUsed =
@@ -292,39 +292,39 @@ function OpenBountiesBoard({
               >
                 <div className="min-w-0 flex-1 space-y-2.5">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-mono text-[11.5px] font-semibold uppercase tracking-wide text-[#525866]">
+                    <span className="font-mono text-[11.5px] font-semibold uppercase tracking-wide text-[#4A4F78]">
                       {camp.brandName}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
                         isActive
-                          ? "bg-[#ECFDF3] text-[#15803D]"
-                          : "bg-[#FEF2F2] text-[#991B1B]"
+                          ? "bg-[#FFF0F7] text-[#D4146F]"
+                          : "bg-[#FCEFF4] text-[#8A1A4A]"
                       }`}
                     >
                       <ShieldCheck className="h-3 w-3" />
                       {isActive ? "Funded" : "Paused"}
                     </span>
-                    <span className="rounded-full bg-[#F7F8FA] px-2.5 py-0.5 font-mono text-[11.5px] text-[#525866]">
+                    <span className="rounded-full bg-[#F4F5FF] px-2.5 py-0.5 font-mono text-[11.5px] text-[#4A4F78]">
                       Tag: {camp.requiredTag}
                     </span>
                   </div>
 
-                  <h3 className="font-display text-[21px] font-bold tracking-[-0.02em] text-[#0D0E11]">
+                  <h3 className="font-display text-[21px] font-black tracking-[-0.015em] text-[#0D0F2E]">
                     {camp.title}
                   </h3>
 
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13.5px] text-[#525866]">
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13.5px] text-[#4A4F78]">
                     <span>
                       Pays{" "}
-                      <strong className="font-mono font-semibold text-[#15803D]">
+                      <strong className="font-mono font-semibold text-[#D4146F]">
                         ${camp.ratePer1kUsdt.toFixed(2)}
                       </strong>{" "}
                       per 1,000 views
                     </span>
                     <span>
                       Max{" "}
-                      <strong className="font-mono font-semibold text-[#0D0E11]">
+                      <strong className="font-mono font-semibold text-[#0D0F2E]">
                         ${camp.maxPerClipUsdt.toFixed(2)}
                       </strong>{" "}
                       per Short
@@ -333,7 +333,7 @@ function OpenBountiesBoard({
                       href={camp.sourceVideoUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-[#0D0E11] underline underline-offset-4 hover:text-[#E63946]"
+                      className="inline-flex items-center gap-1 font-medium text-[#0D0F2E] underline underline-offset-4 hover:text-[#1C34FF]"
                     >
                       Watch source video
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -342,15 +342,15 @@ function OpenBountiesBoard({
 
                   {/* Remaining budget progress */}
                   <div className="max-w-md pt-1">
-                    <div className="flex items-center justify-between text-[12px] text-[#6B7280]">
+                    <div className="flex items-center justify-between text-[12px] text-[#6A6F98]">
                       <span>Remaining budget</span>
-                      <span className="font-mono font-semibold text-[#0D0E11]">
+                      <span className="font-mono font-semibold text-[#0D0F2E]">
                         ${remaining.toFixed(2)} / ${camp.totalBudgetUsdt.toFixed(2)} USD₮
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#ECEEF2]">
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#DFE2F7]">
                       <div
-                        className="h-full rounded-full bg-[#15803D] transition-all"
+                        className="h-full rounded-full bg-[#D4146F] transition-all"
                         style={{ width: `${Math.max(4, 100 - pctUsed)}%` }}
                       />
                     </div>
@@ -362,7 +362,7 @@ function OpenBountiesBoard({
                     type="button"
                     disabled={!isActive}
                     onClick={() => onClip(camp.id)}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#E63946] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_10px_24px_rgba(230,57,70,0.2)] transition hover:bg-[#d32f3d] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#1C34FF] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_10px_24px_rgba(28,52,255,0.2)] transition hover:bg-[#1428D6] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     Clip this & claim
                     <ArrowRight className="h-4 w-4" />
@@ -381,7 +381,7 @@ export default function StudioPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-white text-[14px] text-[#525866]">
+        <div className="flex min-h-screen items-center justify-center bg-white text-[14px] text-[#4A4F78]">
           Loading ClipPay Studio...
         </div>
       }
@@ -406,8 +406,8 @@ function TabPill({
       onClick={onClick}
       className={`rounded-full px-5 py-2 text-[13.5px] font-semibold transition ${
         active
-          ? "bg-[#0D0E11] text-white"
-          : "border border-[#D8DCE4] bg-white text-[#525866] hover:border-[#0D0E11] hover:text-[#0D0E11]"
+          ? "bg-[#1C34FF] text-white"
+          : "border border-[#C9CDF0] bg-white text-[#4A4F78] hover:border-[#0D0F2E] hover:text-[#0D0F2E]"
       }`}
     >
       {children}

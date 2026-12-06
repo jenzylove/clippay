@@ -126,23 +126,23 @@ export default function JudgePage() {
 
   const pct = brand?.dailyCapUsdt ?? 10;
   return (
-    <div className="min-h-screen bg-white text-[#0D0E11]">
+    <div className="min-h-screen bg-white text-[#0D0F2E]">
       <TopNav />
-      <main className="mx-auto max-w-[720px] px-6 py-10 sm:px-10">
+      <main className="mx-auto max-w-[760px] px-5 pb-16 pt-12 sm:px-10 sm:pt-16">
         {/* Intro */}
-        <p className="text-[12.5px] font-semibold text-[#E63946]">For judges, about a minute</p>
-        <h1 className="mt-1 font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-[40px]">
+        <p className="font-mono text-[12px] uppercase tracking-[0.12em] text-[#1C34FF]">For judges, about a minute</p>
+        <h1 className="mt-3 font-display cp-raw text-[46px] font-black leading-[0.92] tracking-[-0.02em] sm:text-[64px]">
           Brands pay for views. Clippers get paid in their own money.
         </h1>
-        <ul className="mt-5 divide-y divide-[#ECEEF2] border-y border-[#ECEEF2] text-[14.5px]">
-          <Bullet tag="Live views">Reads every clip on YouTube, TikTok and Reels, and pays for TikTok and Reels data itself over x402</Bullet>
-          <Bullet tag="Textile FX">Swaps dollars into naira, rupiah, real or peso at the live rate</Bullet>
-          <Bullet tag="Altana">Pays from a brand key with a ${pct} a day limit. ClipPay never holds the money</Bullet>
-          <Bullet tag="Self">One bonus per real person, proven with a passport scan</Bullet>
+        <ul className="mt-9 border-b-[3px] border-[#0D0F2E]">
+          <Bullet n={1} tag="Live views">Reads every clip on YouTube, TikTok and Reels, and pays for TikTok and Reels data itself over x402</Bullet>
+          <Bullet n={2} tag="Textile FX">Swaps dollars into naira, rupiah, real or peso at the live rate</Bullet>
+          <Bullet n={3} tag="Altana">Pays from a brand key with a ${pct} a day limit. ClipPay never holds the money</Bullet>
+          <Bullet n={4} tag="Self">One bonus per real person, proven with a passport scan</Bullet>
         </ul>
 
         {stage === "intro" && (
-          <button type="button" onClick={() => go("brand")} className="mt-7 w-full rounded-full bg-[#0D0E11] px-6 py-3.5 text-[15px] font-semibold text-white sm:w-auto">
+          <button type="button" onClick={() => go("brand")} className="mt-9 w-full rounded-full bg-[#1C34FF] px-8 pb-3.5 pt-3 text-[19px] font-black text-white transition hover:bg-[#1428D6] sm:w-auto">
             Start as the brand
           </button>
         )}
@@ -151,7 +151,7 @@ export default function JudgePage() {
         {stage === "brand" && (
           <section id="stage" className="mt-10 scroll-mt-24">
             <Eyebrow n="1" text="You are the brand" />
-            <p className="mt-2 text-[14px] text-[#525866]">Say who you are and the word every paid clip must mention.</p>
+            <p className="mt-2 text-[14px] text-[#4A4F78]">Say who you are and the word every paid clip must mention.</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Input label="Brand" value={brandName} onChange={setBrandName} />
               <Input label="Clips must mention" value={brandWord} onChange={setBrandWord} />
@@ -160,7 +160,7 @@ export default function JudgePage() {
               type="button"
               disabled={brandName.trim().length < 2 || word.length < 2}
               onClick={() => go("posted")}
-              className="mt-5 w-full rounded-full bg-[#0D0E11] px-6 py-3.5 text-[15px] font-semibold text-white disabled:opacity-40"
+              className="mt-5 w-full rounded-full bg-[#1C34FF] px-6 pb-3.5 pt-3 text-[18px] font-black text-white transition hover:bg-[#1428D6] disabled:opacity-40"
             >
               Post this bounty
             </button>
@@ -169,24 +169,24 @@ export default function JudgePage() {
 
         {/* Posted bounty card, stays on screen for the rest of the flow */}
         {stage !== "intro" && stage !== "brand" && (
-          <section className="mt-10 rounded-2xl bg-[#0D0E11] p-5 text-white sm:p-6">
+          <section className="mt-10 rounded-[28px] bg-[#1C34FF] p-6 text-white sm:p-8">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[12px] font-semibold text-[#9CA3AF]">Your bounty is live</p>
-                <p className="mt-1 text-[22px] font-bold tracking-[-0.02em]">{brandName}</p>
+                <p className="text-[12px] font-semibold text-white/70">Your bounty is live</p>
+                <p className="mt-1 font-display text-[34px] font-black leading-none">{brandName}</p>
               </div>
-              <button type="button" onClick={() => go("brand")} className="text-[12.5px] text-[#9CA3AF] underline">
+              <button type="button" onClick={() => go("brand")} className="text-[12.5px] text-white/70 underline">
                 Edit
               </button>
             </div>
-            <ul className="mt-4 space-y-1.5 text-[14px] text-[#D1D5DB]">
+            <ul className="mt-4 space-y-1.5 text-[16px] text-white/85">
               <li>Pays <b className="text-white">$1</b> for each clip that mentions <b className="text-white">{word}</b></li>
               <li>Paid from a key that can spend at most <b className="text-white">${pct} a day</b>{brand ? `, until ${new Date(brand.keyExpiresAt).toLocaleDateString(undefined, { day: "numeric", month: "long" })}` : ""}</li>
               <li>You can switch the key off any time{brand ? <> (<a className="underline" href={brand.revokeTx} target="_blank" rel="noreferrer">see one switched off</a>)</> : null}</li>
             </ul>
-            <p className="mt-3 text-[12px] text-[#9CA3AF]">For this test, ClipPay&apos;s demo wallet plays your brand wallet, so you spend nothing.</p>
+            <p className="mt-3 text-[12px] text-white/70">For this test, ClipPay&apos;s demo wallet plays your brand wallet, so you spend nothing.</p>
             {stage === "posted" && (
-              <button type="button" onClick={() => go("clipper")} className="mt-5 w-full rounded-full bg-white px-6 py-3.5 text-[15px] font-semibold text-[#0D0E11]">
+              <button type="button" onClick={() => go("clipper")} className="mt-6 w-full rounded-full bg-white px-6 pb-3.5 pt-3 text-[18px] font-black text-[#1C34FF] transition hover:bg-[#FFB8D9]">
                 Now be the clipper
               </button>
             )}
@@ -197,7 +197,7 @@ export default function JudgePage() {
         {(stage === "clipper" || stage === "cheat") && (
           <section id="stage" className="mt-8 scroll-mt-24">
             <Eyebrow n="2" text="You are the clipper" />
-            <p className="mt-2 text-[14px] text-[#525866]">
+            <p className="mt-2 text-[14px] text-[#4A4F78]">
               Bring a Short, TikTok or Reel that mentions <b>{word}</b>. Real clippers also prove the clip is theirs with a code in
               the caption; your judge pass skips only that step.
             </p>
@@ -206,14 +206,14 @@ export default function JudgePage() {
               {!passFromLink && <Input label="Judge pass" value={pass} onChange={setPass} placeholder="From the submission" />}
 
               <div className="space-y-1.5">
-                <p className="text-[13.5px] font-semibold">Pay me in</p>
+                <p className="text-[15px] font-bold">Pay me in</p>
                 <div className="flex flex-wrap gap-2">
                   {CURRENCIES.map((c) => (
                     <button
                       key={c.code}
                       type="button"
                       onClick={() => setCurrency(c.code)}
-                      className={`rounded-full border px-4 py-2 text-[14px] font-semibold ${currency === c.code ? "border-[#0D0E11] bg-[#0D0E11] text-white" : "border-[#D8DCE4]"}`}
+                      className={`rounded-full border px-4 py-2 text-[14px] font-semibold ${currency === c.code ? "border-[#1C34FF] bg-[#1C34FF] text-white" : "border-[#C9CDF0]"}`}
                     >
                       {c.label}
                     </button>
@@ -222,7 +222,7 @@ export default function JudgePage() {
               </div>
 
               {inMiniPay ? (
-                <p className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-[13.5px]">
+                <p className="rounded-xl border border-[#FFD1E6] bg-[#FFF0F7] px-4 py-3 text-[13.5px]">
                   Paying your MiniPay wallet <span className="font-mono">{wallet ? `${wallet.slice(0, 6)}…${wallet.slice(-4)}` : "…"}</span>
                 </p>
               ) : (
@@ -232,10 +232,10 @@ export default function JudgePage() {
               <Input label={`A clip that mentions ${word}`} value={link} onChange={setLink} placeholder="youtube.com/shorts/…, tiktok.com/…, instagram.com/reel/…" />
               {isCelo && (
                 <div className="space-y-1.5">
-                  <p className="text-[12.5px] text-[#6B7280]">No clip handy? Tap a real one that mentions Celo:</p>
+                  <p className="text-[12.5px] text-[#6A6F98]">No clip handy? Tap a real one that mentions Celo:</p>
                   <div className="flex flex-wrap gap-2">
                     {CELO_EXAMPLES.map((x) => (
-                      <button key={x.url} type="button" onClick={() => setLink(x.url)} className={`rounded-full border px-3 py-1.5 text-[12.5px] ${link === x.url ? "border-[#0D0E11] font-semibold" : "border-[#D8DCE4]"}`}>
+                      <button key={x.url} type="button" onClick={() => setLink(x.url)} className={`rounded-full border px-3 py-1.5 text-[12.5px] ${link === x.url ? "border-[#0D0F2E] font-semibold" : "border-[#C9CDF0]"}`}>
                         {x.title}
                       </button>
                     ))}
@@ -243,19 +243,19 @@ export default function JudgePage() {
                 </div>
               )}
 
-              <button type="submit" disabled={busy || !pass || !wallet || !link} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#E63946] px-6 py-3.5 text-[15px] font-semibold text-white disabled:opacity-40">
+              <button type="submit" disabled={busy || !pass || !wallet || !link} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C34FF] px-6 pb-3.5 pt-3 text-[18px] font-black text-white transition hover:bg-[#1428D6] disabled:opacity-40">
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 {busy ? "Reading, checking, swapping, paying…" : "Claim my payout"}
               </button>
             </form>
 
             {result && (
-              <div className="mt-8 space-y-6 border-t border-[#ECEEF2] pt-6">
+              <div className="mt-8 space-y-6 border-t border-[#DFE2F7] pt-6">
                 {result.video && (
                   <div>
                     <Label ok text="Read live" />
                     <p className="mt-1 text-[15px] font-bold">{result.video.channelTitle} on {PLATFORM_NAME[result.video.platform] ?? result.video.platform}</p>
-                    <p className="text-[13.5px] text-[#525866]">
+                    <p className="text-[13.5px] text-[#4A4F78]">
                       {result.video.viewCount.toLocaleString()} views, {result.video.likeCount.toLocaleString()} likes, {result.video.commentCount.toLocaleString()} comments
                     </p>
                     {result.video.dataPayment?.txHash && (
@@ -273,7 +273,7 @@ export default function JudgePage() {
                       <Check ok={!!checks.isShortPassed} label="Short clip, 3 minutes or less" />
                       <Check ok={!!checks.engagementSanityPassed} label="Real likes and comments behind the views" />
                       <Check ok={!checks.promptInjectionDetected} label="Caption does not try to trick the agent" />
-                      <li className="flex items-start gap-2 text-[#525866]">
+                      <li className="flex items-start gap-2 text-[#4A4F78]">
                         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
                         {checks.humanVerified ? "Verified with Self: one person, one bonus." : "Not verified with Self. Clippers who verify get a higher cap and one bonus per person."}
                       </li>
@@ -283,10 +283,10 @@ export default function JudgePage() {
                 {result.approved && result.textileQuote && (
                   <div>
                     <Label ok text="Paid" />
-                    <p className="mt-1 font-display text-[30px] font-extrabold">
+                    <p className="mt-1 font-mono text-[34px] font-semibold tracking-[-0.03em] text-[#D4146F]">
                       {Number(result.textileQuote.buyAmountFormatted).toLocaleString(undefined, { maximumFractionDigits: 2 })} {CURRENCIES.find((c) => c.code === currency)?.label.toLowerCase()}
                     </p>
-                    <p className="text-[13.5px] text-[#525866]">
+                    <p className="text-[13.5px] text-[#4A4F78]">
                       From {brandName}&apos;s $1, swapped at the live rate
                       {result.submission?.settledInMs ? ` and in your wallet ${Math.round(result.submission.settledInMs / 1000)} seconds after you tapped` : ""}.
                     </p>
@@ -297,10 +297,10 @@ export default function JudgePage() {
                     )}
                   </div>
                 )}
-                {refusedLine && <p className="text-[14.5px] font-semibold text-[#991B1B]">{refusedLine}</p>}
-                {!result.evaluation && result.error && <p className="text-[14.5px] text-[#991B1B]">{result.error}</p>}
+                {refusedLine && <p className="text-[14.5px] font-semibold text-[#8A1A4A]">{refusedLine}</p>}
+                {!result.evaluation && result.error && <p className="text-[14.5px] text-[#8A1A4A]">{result.error}</p>}
                 {result.evaluation && stage === "clipper" && (
-                  <button type="button" onClick={() => go("cheat")} className="w-full rounded-full border border-[#0D0E11] px-6 py-3.5 text-[15px] font-semibold">
+                  <button type="button" onClick={() => go("cheat")} className="w-full rounded-full border-2 border-[#1C34FF] px-6 pb-3.5 pt-3 text-[18px] font-black text-[#1C34FF]">
                     Now try to cheat
                   </button>
                 )}
@@ -311,20 +311,20 @@ export default function JudgePage() {
 
         {/* 3. Cheat */}
         {stage === "cheat" && (
-          <section id="cheat" className="mt-8 scroll-mt-24 border-t border-[#ECEEF2] pt-8">
+          <section id="cheat" className="mt-8 scroll-mt-24 border-t border-[#DFE2F7] pt-8">
             <Eyebrow n="3" text="Now try to cheat" />
-            <p className="mt-2 text-[14px] text-[#525866]">Send the agent a popular clip that never mentions {word}, the way someone would try to farm {brandName}&apos;s budget.</p>
-            <button type="button" onClick={() => void tryToCheat()} disabled={cheating || !pass} className="mt-4 rounded-full bg-[#0D0E11] px-5 py-2.5 text-[14px] font-semibold text-white disabled:opacity-40">
+            <p className="mt-2 text-[14px] text-[#4A4F78]">Send the agent a popular clip that never mentions {word}, the way someone would try to farm {brandName}&apos;s budget.</p>
+            <button type="button" onClick={() => void tryToCheat()} disabled={cheating || !pass} className="mt-4 rounded-full bg-[#1C34FF] px-6 pb-3 pt-2.5 text-[17px] font-black text-white disabled:opacity-40">
               {cheating ? "Trying…" : "Send it"}
             </button>
             {cheat && (
-              <p className={`mt-3 text-[14.5px] font-semibold ${cheat.refused ? "text-[#15803D]" : "text-[#991B1B]"}`}>
+              <p className={`mt-3 text-[14.5px] font-semibold ${cheat.refused ? "text-[#D4146F]" : "text-[#8A1A4A]"}`}>
                 {cheat.refused
                   ? `Refused. ${cheat.clip?.title ? `The clip ${cheat.clip.title.replace(/"/g, "")}` : "That clip"} has ${cheat.clip?.viewCount?.toLocaleString() ?? "lots of"} views but never mentions ${word}, so ${brandName}'s money stays put.`
                   : `That clip happens to mention ${word}, so it would count. Try a rarer brand word.`}
               </p>
             )}
-            {cheatError && <p className="mt-3 text-[14px] text-[#991B1B]">{cheatError}</p>}
+            {cheatError && <p className="mt-3 text-[14px] text-[#8A1A4A]">{cheatError}</p>}
           </section>
         )}
       </main>
@@ -333,11 +333,16 @@ export default function JudgePage() {
   );
 }
 
-function Bullet({ tag, children }: { tag: string; children: React.ReactNode }) {
+function Bullet({ n, tag, children }: { n: number; tag: string; children: React.ReactNode }) {
   return (
-    <li className="grid grid-cols-[96px_1fr] gap-3 py-2.5">
-      <span className="text-[12.5px] font-bold">{tag}</span>
-      <span className="text-[#525866]">{children}</span>
+    <li className="border-t-[3px] border-[#0D0F2E] py-5">
+      <span aria-hidden="true" className="mb-3 grid w-max grid-cols-4 gap-[3px]">
+        {[0, 1, 2, 3].map((i) => (
+          <i key={i} className={`h-1.5 w-1.5 rounded-full ${i < n ? "bg-[#1C34FF]" : "bg-[#D6DAF5]"}`} />
+        ))}
+      </span>
+      <span className="block font-display text-[26px] font-black leading-[0.95]">{tag}</span>
+      <span className="mt-1.5 block text-[16px] leading-snug text-[#4A4F78]">{children}</span>
     </li>
   );
 }
@@ -352,21 +357,21 @@ function firstRefusal(checks: Record<string, boolean | string>, word: string): s
 
 function Eyebrow({ n, text }: { n: string; text: string }) {
   return (
-    <p className="flex items-center gap-2 text-[17px] font-bold">
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E63946] text-[12px] text-white">{n}</span>
+    <p className="flex items-center gap-2.5 font-display text-[26px] font-black">
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1C34FF] font-mono text-[13px] text-white">{n}</span>
       {text}
     </p>
   );
 }
 
 function Label({ ok, text }: { ok: boolean; text: string }) {
-  return <p className={`text-[12.5px] font-semibold ${ok ? "text-[#15803D]" : "text-[#991B1B]"}`}>{text}</p>;
+  return <p className={`text-[12.5px] font-semibold ${ok ? "text-[#D4146F]" : "text-[#8A1A4A]"}`}>{text}</p>;
 }
 
 function Check({ ok, label }: { ok?: boolean; label: string }) {
   return (
     <li className="flex items-center gap-2">
-      {ok ? <CheckCircle2 className="h-4 w-4 text-[#15803D]" /> : <XCircle className="h-4 w-4 text-[#E63946]" />}
+      {ok ? <CheckCircle2 className="h-4 w-4 text-[#D4146F]" /> : <XCircle className="h-4 w-4 text-[#8A1A4A]" />}
       {label}
     </li>
   );
@@ -389,13 +394,13 @@ function Input({
 }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-[13.5px] font-semibold">{label}</span>
+      <span className="text-[15px] font-bold">{label}</span>
       <input
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 text-[14.5px] outline-none placeholder:text-[#9CA3AF] focus:border-[#0D0E11] disabled:bg-[#F3F4F6] ${mono ? "font-mono" : ""}`}
+        className={`w-full rounded-xl border border-[#C9CDF0] bg-white px-4 py-3 text-[14.5px] outline-none placeholder:text-white/70 focus:border-[#0D0F2E] disabled:bg-[#F4F5FF] ${mono ? "font-mono" : ""}`}
       />
     </label>
   );

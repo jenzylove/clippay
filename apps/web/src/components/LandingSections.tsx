@@ -85,7 +85,7 @@ export function LandingSections({ campaigns }: Props) {
   return (
     <>
       {/* Section 2: What You Stand to Gain — Two Clear Sides (Clippers & Creators) */}
-      <section className="border-b border-[#ECEEF2] bg-white">
+      <section className="border-b border-[#DFE2F7] bg-white">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -94,44 +94,44 @@ export function LandingSections({ campaigns }: Props) {
           className="mx-auto max-w-[1280px] px-6 py-20 sm:px-10 lg:py-24"
         >
           <div className="max-w-2xl">
-            <h2 className="font-display text-[32px] font-bold leading-[1.1] tracking-[-0.035em] text-[#0D0E11] sm:text-[42px]">
+            <h2 className="font-display text-[32px] font-black leading-[1.1] tracking-[-0.015em] text-[#0D0F2E] sm:text-[42px]">
               Built for both sides of every viral clip.
             </h2>
-            <p className="mt-3 text-[16.5px] text-[#525866]">
+            <p className="mt-3 text-[16.5px] text-[#4A4F78]">
               Whether you cut Shorts from your phone or run a YouTube channel looking for 100x
               reach, ClipPay handles verification and payouts automatically.
             </p>
           </div>
 
-          <div className="mt-14 grid gap-12 border-t border-[#ECEEF2] pt-12 lg:grid-cols-2 lg:gap-16">
+          <div className="mt-14 grid gap-12 border-t border-[#DFE2F7] pt-12 lg:grid-cols-2 lg:gap-16">
             {/* For Clippers */}
             <div className="space-y-5">
-              <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#E63946]">
+              <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#1C34FF]">
                 <Scissors className="h-4 w-4" />
                 For Clippers
               </div>
-              <h3 className="font-display text-[26px] font-bold tracking-[-0.03em] text-[#0D0E11]">
+              <h3 className="font-display text-[26px] font-black tracking-[-0.015em] text-[#0D0F2E]">
                 Get paid for your edits as your views grow.
               </h3>
-              <ul className="space-y-3.5 text-[15px] text-[#525866]">
+              <ul className="space-y-3.5 text-[15px] text-[#4A4F78]">
                 <li className="flex items-start gap-3">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#D4146F]" />
                   <span>
-                    <strong className="text-[#0D0E11]">Pick an open bounty</strong> with clear pay
+                    <strong className="text-[#0D0F2E]">Pick an open bounty</strong> with clear pay
                     per 1,000 views and a clear cap per Short.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#D4146F]" />
                   <span>
-                    <strong className="text-[#0D0E11]">Get paid in your local currency</strong>{" "}
+                    <strong className="text-[#0D0F2E]">Get paid in your local currency</strong>{" "}
                     (Naira, Rupiah, Reais, Pesos), swapped on chain at the live Textile FX rate.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#D4146F]" />
                   <span>
-                    <strong className="text-[#0D0E11]">No invoices</strong>. As your Short grows,
+                    <strong className="text-[#0D0F2E]">No invoices</strong>. As your Short grows,
                     claim the new views again and get paid for those.
                   </span>
                 </li>
@@ -139,7 +139,7 @@ export function LandingSections({ campaigns }: Props) {
               <div className="pt-2">
                 <Link
                   href="/studio"
-                  className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-[#0D0E11] underline underline-offset-4 transition hover:text-[#E63946]"
+                  className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-[#0D0F2E] underline underline-offset-4 transition hover:text-[#1C34FF]"
                 >
                   Browse open bounties <ArrowRight className="h-4 w-4" />
                 </Link>
@@ -147,33 +147,33 @@ export function LandingSections({ campaigns }: Props) {
             </div>
 
             {/* For Creators & Brands */}
-            <div className="space-y-5 border-t border-[#ECEEF2] pt-10 lg:border-l lg:border-t-0 lg:pl-14 lg:pt-0">
-              <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#15803D]">
+            <div className="space-y-5 border-t border-[#DFE2F7] pt-10 lg:border-l lg:border-t-0 lg:pl-14 lg:pt-0">
+              <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#D4146F]">
                 <Video className="h-4 w-4" />
-                For YouTubers &amp; Brands
+                For YouTubers and brands
               </div>
-              <h3 className="font-display text-[26px] font-bold tracking-[-0.03em] text-[#0D0E11]">
+              <h3 className="font-display text-[26px] font-black tracking-[-0.015em] text-[#0D0F2E]">
                 Turn one long video into many Shorts, with a budget that cannot run away.
               </h3>
-              <ul className="space-y-3.5 text-[15px] text-[#525866]">
+              <ul className="space-y-3.5 text-[15px] text-[#4A4F78]">
                 <li className="flex items-start gap-3">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#D4146F]" />
                   <span>
-                    <strong className="text-[#0D0E11]">Pay for new views only</strong>. Stolen links
+                    <strong className="text-[#0D0F2E]">Pay for new views only</strong>. Stolen links
                     fail the wallet code check and views with no engagement are refused.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#D4146F]" />
                   <span>
-                    <strong className="text-[#0D0E11]">A daily cap on chain</strong>. The agent&apos;s
+                    <strong className="text-[#0D0F2E]">A daily cap on chain</strong>. The agent&apos;s
                     Altana key cannot spend past it, whatever it is told.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#D4146F]" />
                   <span>
-                    <strong className="text-[#0D0E11]">Switch it off in one transaction</strong>. The
+                    <strong className="text-[#0D0F2E]">Switch it off in one transaction</strong>. The
                     money stays in your own vault until a Short earns it.
                   </span>
                 </li>
@@ -181,7 +181,7 @@ export function LandingSections({ campaigns }: Props) {
               <div className="pt-2">
                 <Link
                   href="/studio?tab=launch"
-                  className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-[#0D0E11] underline underline-offset-4 transition hover:text-[#15803D]"
+                  className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-[#0D0F2E] underline underline-offset-4 transition hover:text-[#D4146F]"
                 >
                   Post a clipping bounty <ArrowRight className="h-4 w-4" />
                 </Link>
@@ -192,7 +192,7 @@ export function LandingSections({ campaigns }: Props) {
       </section>
 
       {/* Section 3: How It Works — 3 Animated Expandable Steps with Live Interactive Preview */}
-      <section id="how-it-works" className="border-b border-[#ECEEF2] bg-white">
+      <section id="how-it-works" className="border-b border-[#DFE2F7] bg-white">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -202,22 +202,22 @@ export function LandingSections({ campaigns }: Props) {
         >
           <div className="flex flex-col justify-between gap-4 pb-12 sm:flex-row sm:items-end">
             <div>
-              <h2 className="font-display text-[32px] font-bold tracking-[-0.035em] text-[#0D0E11] sm:text-[42px]">
+              <h2 className="font-display text-[32px] font-black tracking-[-0.015em] text-[#0D0F2E] sm:text-[42px]">
                 How ClipPay works.
               </h2>
-              <p className="mt-2 text-[16px] text-[#525866]">
+              <p className="mt-2 text-[16px] text-[#4A4F78]">
                 Three simple steps from editing a clip to cash in your wallet.
               </p>
             </div>
             <Link
               href="/studio"
-              className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-[#E63946] hover:underline"
+              className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-[#1C34FF] hover:underline"
             >
               Open the studio <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
-          <div className="divide-y divide-[#ECEEF2] border-y border-[#ECEEF2]">
+          <div className="divide-y divide-[#DFE2F7] border-y border-[#DFE2F7]">
             {/* Step 1 */}
             <AnimatedStep
               index="01"
@@ -228,17 +228,17 @@ export function LandingSections({ campaigns }: Props) {
             >
               <div className="space-y-4">
                 {activeCampaigns.length > 0 ? (
-                  <div className="divide-y divide-[#ECEEF2] border-y border-[#ECEEF2]">
+                  <div className="divide-y divide-[#DFE2F7] border-y border-[#DFE2F7]">
                     {activeCampaigns.slice(0, 2).map((c) => (
                       <div
                         key={c.id}
                         className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
                       >
                         <div>
-                          <div className="text-[15px] font-bold text-[#0D0E11]">{c.title}</div>
-                          <div className="mt-0.5 text-[13.5px] text-[#525866]">
+                          <div className="text-[15px] font-bold text-[#0D0F2E]">{c.title}</div>
+                          <div className="mt-0.5 text-[13.5px] text-[#4A4F78]">
                             {c.brandName} · Pays{" "}
-                            <strong className="text-[#15803D]">
+                            <strong className="text-[#D4146F]">
                               ${c.ratePer1kUsdt} per 1,000 views
                             </strong>{" "}
                             (up to ${c.maxPerClipUsdt}/clip)
@@ -246,7 +246,7 @@ export function LandingSections({ campaigns }: Props) {
                         </div>
                         <Link
                           href={`/studio?tab=claim&campaign=${c.id}`}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0D0E11] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#E63946]"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#1C34FF] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1428D6]"
                         >
                           Clip this bounty <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
@@ -254,7 +254,7 @@ export function LandingSections({ campaigns }: Props) {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[14.5px] text-[#525866]">
+                  <p className="text-[14.5px] text-[#4A4F78]">
                     There is no open bounty right now. Check back soon.
                   </p>
                 )}
@@ -270,7 +270,7 @@ export function LandingSections({ campaigns }: Props) {
               onToggle={() => setOpenStep(openStep === 1 ? -1 : 1)}
             >
               <div className="space-y-4">
-                <p className="max-w-2xl text-[14.5px] text-[#525866]">
+                <p className="max-w-2xl text-[14.5px] text-[#4A4F78]">
                   Test our live YouTube checker right here with any public Short or video:
                 </p>
                 <div className="flex flex-col gap-2.5 sm:max-w-xl sm:flex-row">
@@ -279,13 +279,13 @@ export function LandingSections({ campaigns }: Props) {
                     value={videoInput}
                     onChange={(e) => setVideoInput(e.target.value)}
                     placeholder="Paste any YouTube Short link..."
-                    className="flex-1 rounded-full border border-[#D8DCE4] bg-white px-4 py-2.5 text-[14px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none focus:border-[#0D0E11]"
+                    className="flex-1 rounded-full border border-[#C9CDF0] bg-white px-4 py-2.5 text-[14px] text-[#0D0F2E] placeholder:text-[#9497BD] outline-none focus:border-[#0D0F2E]"
                   />
                   <button
                     type="button"
                     onClick={() => void runPreview()}
                     disabled={previewLoading}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0D0E11] px-5 py-2.5 text-[13.5px] font-semibold text-white transition hover:bg-[#E63946] disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#1C34FF] px-5 py-2.5 text-[13.5px] font-semibold text-white transition hover:bg-[#1428D6] disabled:opacity-50"
                   >
                     <Play className="h-3.5 w-3.5" />
                     {previewLoading ? "Checking..." : "Check video"}
@@ -297,19 +297,19 @@ export function LandingSections({ campaigns }: Props) {
                       setVideoInput(sample);
                       void runPreview(sample);
                     }}
-                    className="text-[13px] font-semibold text-[#E63946] underline underline-offset-4 hover:text-[#0D0E11]"
+                    className="text-[13px] font-semibold text-[#1C34FF] underline underline-offset-4 hover:text-[#0D0F2E]"
                   >
                     Try sample
                   </button>
                 </div>
 
-                {previewErr && <p className="text-[13px] text-[#E63946]">{previewErr}</p>}
+                {previewErr && <p className="text-[13px] text-[#8A1A4A]">{previewErr}</p>}
 
                 {preview && (
                   <motion.div
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="flex flex-col gap-4 border-t border-[#ECEEF2] pt-4 sm:flex-row sm:items-center"
+                    className="flex flex-col gap-4 border-t border-[#DFE2F7] pt-4 sm:flex-row sm:items-center"
                   >
                     <img
                       src={preview.video.thumbnailUrl}
@@ -317,11 +317,11 @@ export function LandingSections({ campaigns }: Props) {
                       className="h-16 w-28 rounded-xl object-cover"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[14.5px] font-semibold text-[#0D0E11]">
+                      <div className="truncate text-[14.5px] font-semibold text-[#0D0F2E]">
                         {preview.video.title}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-4 text-[13px] text-[#525866]">
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#15803D]">
+                      <div className="mt-1 flex flex-wrap items-center gap-4 text-[13px] text-[#4A4F78]">
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#D4146F]">
                           <Eye className="h-3.5 w-3.5" />
                           {preview.video.viewCount.toLocaleString()} live views
                         </span>
@@ -345,17 +345,17 @@ export function LandingSections({ campaigns }: Props) {
               onToggle={() => setOpenStep(openStep === 2 ? -1 : 2)}
             >
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <p className="max-w-2xl text-[14.5px] leading-relaxed text-[#525866]">
+                <p className="max-w-2xl text-[14.5px] leading-relaxed text-[#4A4F78]">
                   Every payout converts automatically at live market rates into Nigerian Naira,
                   Indonesian Rupiah, Brazilian Reais, Argentine Pesos or Colombian Pesos, and every
                   payout is a public Celo mainnet transaction.
                 </p>
                 <Link
                   href="/proof"
-                  className="inline-flex shrink-0 items-center gap-1.5 text-[14px] font-semibold text-[#15803D] underline underline-offset-4 hover:text-[#0D0E11]"
+                  className="inline-flex shrink-0 items-center gap-1.5 text-[14px] font-semibold text-[#D4146F] underline underline-offset-4 hover:text-[#0D0F2E]"
                 >
                   <ShieldCheck className="h-4 w-4" />
-                  Inspect on-chain proof
+                  See every payout on chain
                 </Link>
               </div>
             </AnimatedStep>
@@ -373,21 +373,21 @@ export function LandingSections({ campaigns }: Props) {
           className="mx-auto grid max-w-[1280px] gap-12 px-6 py-20 sm:px-10 lg:grid-cols-12"
         >
           <div className="lg:col-span-4">
-            <h2 className="font-display text-[30px] font-bold tracking-[-0.03em] text-[#0D0E11]">
+            <h2 className="font-display text-[30px] font-black tracking-[-0.015em] text-[#0D0F2E]">
               Questions, answered.
             </h2>
-            <p className="mt-2 text-[15px] text-[#525866]">
+            <p className="mt-2 text-[15px] text-[#4A4F78]">
               Everything clippers and creators ask before getting started.
             </p>
           </div>
-          <div className="divide-y divide-[#ECEEF2] border-y border-[#ECEEF2] lg:col-span-8">
+          <div className="divide-y divide-[#DFE2F7] border-y border-[#DFE2F7] lg:col-span-8">
             {FAQS.map((item, i) => (
               <details key={item.q} open={i === 0} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold text-[#0D0E11]">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold text-[#0D0F2E]">
                   <span>{item.q}</span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-[#6B7280] transition group-open:rotate-180" />
+                  <ChevronDown className="h-4 w-4 shrink-0 text-[#6A6F98] transition group-open:rotate-180" />
                 </summary>
-                <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-[#525866]">
+                <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-[#4A4F78]">
                   {item.a}
                 </p>
               </details>
@@ -403,14 +403,14 @@ export function LandingSections({ campaigns }: Props) {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.55 }}
-          className="relative overflow-hidden rounded-[32px] bg-[#0D0E11] px-8 py-16 text-center text-white sm:px-16 sm:py-20"
+          className="relative overflow-hidden rounded-[32px] bg-[#1C34FF] px-8 py-16 text-center text-white sm:px-16 sm:py-20"
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(230,57,70,0.22),transparent_65%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(255,184,217,0.35),transparent_65%)]"
           />
           <div className="relative z-10 mx-auto max-w-2xl">
-            <h2 className="font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.04em] sm:text-[48px]">
+            <h2 className="font-display text-[34px] font-black leading-[1.06] tracking-[-0.015em] sm:text-[48px]">
               Ready to get paid for your Shorts?
             </h2>
             <p className="mx-auto mt-4 max-w-lg text-[16px] leading-relaxed text-white/70">
@@ -419,7 +419,7 @@ export function LandingSections({ campaigns }: Props) {
             <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
               <Link
                 href="/studio"
-                className="inline-flex items-center gap-2 rounded-full bg-[#E63946] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_34px_rgba(230,57,70,0.3)] transition hover:-translate-y-0.5 hover:bg-[#d32f3d]"
+                className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-[16px] font-black text-[#1C34FF] transition hover:-translate-y-0.5 hover:bg-[#FFB8D9]"
               >
                 Start clipping now
                 <ArrowRight className="h-4 w-4" />
@@ -463,21 +463,21 @@ function AnimatedStep({
         <div className="flex items-baseline gap-5">
           <span
             className={`font-mono text-[14px] font-semibold transition-colors ${
-              open ? "text-[#E63946]" : "text-[#8A919F]"
+              open ? "text-[#1C34FF]" : "text-[#6A6F98]"
             }`}
           >
             {index}
           </span>
           <div>
-            <div className="font-display text-[21px] font-bold tracking-[-0.025em] text-[#0D0E11] sm:text-[24px]">
+            <div className="font-display text-[21px] font-black tracking-[-0.015em] text-[#0D0F2E] sm:text-[24px]">
               {title}
             </div>
-            <div className="mt-1 text-[14.5px] text-[#5C6270]">{summary}</div>
+            <div className="mt-1 text-[14.5px] text-[#4A4F78]">{summary}</div>
           </div>
         </div>
         <ChevronDown
-          className={`mt-1.5 h-5 w-5 shrink-0 text-[#6B7280] transition-transform duration-200 ${
-            open ? "rotate-180 text-[#0D0E11]" : ""
+          className={`mt-1.5 h-5 w-5 shrink-0 text-[#6A6F98] transition-transform duration-200 ${
+            open ? "rotate-180 text-[#0D0F2E]" : ""
           }`}
         />
       </button>

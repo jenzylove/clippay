@@ -1,294 +1,169 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, Play, Scissors, Sparkles } from "lucide-react";
-import type { CorridorRate } from "@/lib/api";
+import type { Campaign, CorridorRate } from "@/lib/api";
 
 interface Props {
   corridors: CorridorRate[];
+  campaigns?: Campaign[];
 }
 
-const DEMO_CLIPS = [
-  {
-    id: "lagos",
-    city: "Lagos",
-    currency: "cNGN" as const,
-    symbol: "₦",
-    fallbackRate: 1456.42,
-    usdtEarned: 3,
-    creatorHandle: "Example clip",
-    title: "Why paying people in their own currency matters",
-    viewsLabel: "Example: 1,000 views",
-    timecode: "00:18:12",
-    gradient:
-      "radial-gradient(circle at 65% 28%, rgba(230,57,70,0.42), transparent 52%), radial-gradient(circle at 22% 78%, rgba(22,163,74,0.34), transparent 56%), linear-gradient(160deg, #1a1d26 0%, #0b0d12 100%)",
-  },
-  {
-    id: "jakarta",
-    city: "Jakarta",
-    currency: "IDRX" as const,
-    symbol: "Rp ",
-    fallbackRate: 18572.61,
-    usdtEarned: 3,
-    creatorHandle: "Example clip",
-    title: "The best 30 seconds of a builder keynote",
-    viewsLabel: "Example: 1,000 views",
-    timecode: "00:24:06",
-    gradient:
-      "radial-gradient(circle at 30% 30%, rgba(14,165,233,0.38), transparent 52%), radial-gradient(circle at 75% 75%, rgba(22,163,74,0.34), transparent 56%), linear-gradient(160deg, #151b24 0%, #0b0d12 100%)",
-  },
-  {
-    id: "saopaulo",
-    city: "São Paulo",
-    currency: "wBRL" as const,
-    symbol: "R$ ",
-    fallbackRate: 5.31,
-    usdtEarned: 3,
-    creatorHandle: "Example clip",
-    title: "How creators get paid, in one minute",
-    viewsLabel: "Example: 1,000 views",
-    timecode: "00:11:29",
-    gradient:
-      "radial-gradient(circle at 60% 25%, rgba(245,158,11,0.38), transparent 52%), radial-gradient(circle at 28% 80%, rgba(22,163,74,0.36), transparent 56%), linear-gradient(160deg, #1b1a16 0%, #0b0d12 100%)",
-  },
-];
+const COLS = 25;
+const ROWS = 40;
+const TOTAL = COLS * ROWS; // 1,000 dots, one per real view
 
-const WAVEFORM = [34, 68, 52, 92, 60, 82, 44, 76, 88, 54, 70, 42, 64, 38];
+const CHECKS = ["Mentions the brand", "3 minutes or less", "Real likes and comments", "No trick caption"];
 
-export function HeroPlayhead({ corridors }: Props) {
-  const [activeIdx, setActiveIdx] = useState(0);
+/** Dots inside a play arrow in the middle of the clip are drawn pink. */
+function isArrow(col: number, row: number) {
+  return col >= 8 && col <= 17 && Math.abs(row - 19) <= (17 - col) * 0.7;
+}
+
+// Animation timeline, in ticks of 50 ms.
+const FILL_TICKS = ROWS; // one row per tick, bottom up
+const CHECK_GAP = 6;
+const LAND_TICK = FILL_TICKS + CHECKS.length * CHECK_GAP + 4;
+const LOOP_TICKS = LAND_TICK + 80;
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduced(mq.matches);
+    const on = () => setReduced(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return reduced;
+}
+
+function Tick({ on }: { on: boolean }) {
+  return (
+    <span
+      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${
+        on ? "scale-100 bg-[#FFB8D9]" : "scale-75 bg-white/15"
+      }`}
+    >
+      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+        <path d="M2 5.2l2 2 4-4.4" stroke={on ? "#1C34FF" : "transparent"} strokeWidth="1.8" fill="none" />
+      </svg>
+    </span>
+  );
+}
+
+export function HeroPlayhead({ corridors, campaigns = [] }: Props) {
+  const reduced = useReducedMotion();
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveIdx((prev) => (prev + 1) % DEMO_CLIPS.length);
-    }, 4400);
-    return () => clearInterval(timer);
+    if (reduced) return;
+    const t = setInterval(() => setTick((v) => (v + 1) % LOOP_TICKS), 50);
+    return () => clearInterval(t);
+  }, [reduced]);
+
+  const step = reduced ? LOOP_TICKS - 1 : tick;
+  const litRows = Math.min(ROWS, step);
+  const checksOn = Math.max(0, Math.min(CHECKS.length, Math.floor((step - FILL_TICKS) / CHECK_GAP) + 1));
+  const landed = step >= LAND_TICK;
+
+  const bounty = campaigns.find((c) => c.id === "camp_clippay_launch") ?? campaigns[0];
+  const rate = bounty?.ratePer1kUsdt;
+  const ngnRate = corridors.find((c) => c.currency === "cNGN")?.indicativeRatePerUsdt;
+
+  const dots = useMemo(() => {
+    const out: { key: number; row: number; arrow: boolean }[] = [];
+    for (let i = 0; i < TOTAL; i++) {
+      const row = Math.floor(i / COLS);
+      out.push({ key: i, row, arrow: isArrow(i % COLS, row) });
+    }
+    return out;
   }, []);
 
-  const clip = DEMO_CLIPS[activeIdx];
-  const liveRateStr = corridors.find((c) => c.currency === clip.currency)?.indicativeRatePerUsdt;
-  const effectiveRate = liveRateStr ? Number(liveRateStr) : clip.fallbackRate;
-  const localPayout = effectiveRate * clip.usdtEarned;
-
   return (
-    <section className="relative overflow-hidden border-b border-[#ECEEF2] bg-white">
-      <div className="mx-auto max-w-[1280px] px-6 pb-20 pt-14 sm:px-10 sm:pb-24 sm:pt-20">
-        <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
-          {/* Left Editorial Pitch */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-5"
+    <section className="cp-raw relative overflow-hidden bg-[#1C34FF] text-white">
+      <div className="mx-auto flex max-w-[1296px] flex-col items-center px-5 pb-20 pt-10 sm:px-10 sm:pb-24 sm:pt-12">
+        <h1 className="font-display cp-raw text-center text-[62px] font-black leading-[0.86] tracking-[-0.015em] sm:text-[104px]">
+          Every view
+          <br />
+          pays you.
+        </h1>
+        <p className="mt-5 max-w-[340px] text-center text-[20px] font-medium leading-[1.25] text-white/70 sm:max-w-[760px] sm:text-[24px]">
+          Post a clip that mentions a brand, paste the link, and get paid in your own money.
+        </p>
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-6 sm:gap-8">
+          <Link
+            href="/studio"
+            className="rounded-full bg-white px-7 pb-3.5 pt-2.5 text-[20px] font-black text-[#1C34FF] transition hover:bg-[#FFB8D9]"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#E6E8EE] bg-[#F8F9FB] px-3.5 py-1.5 text-[12.5px] font-medium text-[#374151]">
-              <Sparkles className="h-3.5 w-3.5 text-[#E63946]" />
-              <span>Payouts for Shorts, TikTok and Reels clippers, on Celo</span>
-            </div>
-
-            <h1 className="font-display mt-6 text-[46px] font-extrabold leading-[1.03] tracking-[-0.045em] text-[#0D0E11] sm:text-[60px] lg:text-[64px]">
-              <span className="relative inline-block pr-3.5">
-                Clip videos
-                <motion.span
-                  aria-hidden="true"
-                  animate={{ opacity: [1, 0.35, 1] }}
-                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-                  className="absolute bottom-2 right-0.5 top-2 w-[4px] rounded-full bg-[#E63946]"
-                />
-              </span>
-              <br />
-              you love.
-              <br />
-              Get paid today.
-            </h1>
-
-            <p className="mt-6 max-w-[450px] text-[17px] leading-[1.62] text-[#525866]">
-              Brands post bounties for short videos. Tag any YouTube Short, TikTok or Reel you posted, paste the link, and get paid
-              in your own currency, straight to your wallet. Real views only, checked live.
-            </p>
-
-            <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link
-                href="/studio"
-                className="group inline-flex items-center gap-2 rounded-full bg-[#E63946] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_30px_rgba(230,57,70,0.24)] transition hover:-translate-y-0.5 hover:bg-[#d32f3d]"
-              >
-                See the open bounty
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                href="/studio?tab=launch"
-                className="rounded-full border border-[#D8DCE4] bg-white px-6 py-3.5 text-[15px] font-semibold text-[#0D0E11] transition hover:border-[#0D0E11]"
-              >
-                Post a bounty
-              </Link>
-              <Link href="/judge" className="text-[14.5px] font-semibold text-[#0D0E11] underline underline-offset-4">
-                Judging? Try it in a minute
-              </Link>
-            </div>
-
-            {/* Interactive City Switcher Pills */}
-            <div className="mt-10 flex flex-wrap items-center gap-2 text-[12.5px] text-[#6B7280]">
-              <span className="mr-1">Pays out in:</span>
-              {DEMO_CLIPS.map((c, idx) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setActiveIdx(idx)}
-                  className={`rounded-full px-3 py-1 font-medium transition ${
-                    idx === activeIdx
-                      ? "bg-[#0D0E11] text-white"
-                      : "bg-[#F3F4F6] text-[#525866] hover:bg-[#E5E7EB]"
-                  }`}
-                >
-                  {c.city}
-                </button>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Right Animated Layered 9:16 Studio Stage */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="relative flex items-center justify-center lg:col-span-7"
+            See the open bounty
+          </Link>
+          <Link
+            href="/studio?tab=launch"
+            className="border-b-2 border-white/30 text-[20px] font-bold text-white transition hover:border-white"
           >
-            {/* Soft studio glow behind the composed stage only */}
+            Post a bounty
+          </Link>
+        </div>
+
+        {/* The composed object: checks, the 1,000 dot clip, the payout */}
+        <div className="mt-14 grid w-full grid-cols-1 items-center gap-10 sm:mt-16 lg:w-auto lg:grid-cols-[260px_auto_300px] lg:gap-14">
+          <div className="order-3 flex flex-col items-start gap-3 justify-self-center lg:order-1 lg:items-end lg:justify-self-end lg:gap-4">
+            <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-white/65">Agent checks the clip</span>
+            {CHECKS.map((label, i) => (
+              <div key={label} className="flex items-center gap-2.5 text-[19px] font-bold lg:flex-row-reverse sm:text-[21px]">
+                <Tick on={i < checksOn} />
+                <span className={i < checksOn ? "text-white" : "text-white/55"}>{label}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="relative order-1 justify-self-center lg:order-2">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute h-[380px] w-[380px] rounded-full bg-[radial-gradient(circle,rgba(230,57,70,0.12),rgba(22,163,74,0.1)_55%,transparent_72%)] blur-3xl"
+              className="pointer-events-none absolute -inset-16 rounded-full bg-[radial-gradient(circle,rgba(255,184,217,0.42),rgba(255,184,217,0)_62%)]"
             />
-
-            <div className="relative flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6">
-              {/* Left Floating Verification Chip — completely beside phone */}
-              <motion.div
-                animate={{ y: [-4, 4, -4] }}
-                transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-                className="order-2 w-full max-w-[205px] rounded-[20px] border border-[#E6E8EE] bg-white px-4 py-3.5 shadow-[0_20px_48px_rgba(13,14,17,0.07)] sm:order-1 sm:-mt-40"
-              >
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#15803D]">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Checked on YouTube
-                </div>
-                <div className="font-display mt-1 text-[17px] font-bold tracking-[-0.025em] text-[#0D0E11]">
-                  {clip.creatorHandle}
-                </div>
-                <div className="mt-0.5 text-[11.5px] text-[#6B7280]">
-                  Your code in the description, matched to your wallet
-                </div>
-              </motion.div>
-
-              {/* Center Layered 9:16 Vertical Short Phone */}
-              <div className="order-1 relative z-10 sm:order-2">
-                {/* Subtle back depth card (layered Shorts stack feel) */}
-                <div
-                  aria-hidden="true"
-                  className="absolute -right-3.5 top-6 -z-10 h-[410px] w-[248px] rotate-[4deg] rounded-[34px] bg-[#ECEEF2]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute -left-3.5 top-8 -z-10 h-[400px] w-[248px] -rotate-[4deg] rounded-[34px] bg-[#F4F5F8]"
-                />
-
-                <div className="relative flex h-[452px] w-[262px] shrink-0 flex-col justify-between rounded-[36px] bg-[#0D0E11] p-4 text-white shadow-[0_36px_80px_rgba(13,14,17,0.24)] ring-1 ring-black/10">
-                  {/* Top Bar */}
-                  <div className="flex items-center justify-between font-mono text-[11px] text-white/75">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-white">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#E63946]" />
-                      {clip.timecode}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-white/60">
-                      <Scissors className="h-3 w-3" /> SHORT
-                    </span>
-                  </div>
-
-                  {/* Animated Clip Canvas */}
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={clip.id}
-                      initial={{ opacity: 0, scale: 0.98 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 1.02 }}
-                      transition={{ duration: 0.35 }}
-                      style={{ background: clip.gradient }}
-                      className="relative my-3.5 flex flex-1 flex-col justify-between overflow-hidden rounded-[22px] p-4"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="rounded-full bg-black/35 px-2.5 py-1 text-[10.5px] font-medium text-white/90 backdrop-blur-md">
-                          {clip.city}
-                        </span>
-                        <span className="rounded-full bg-[#16A34A]/25 px-2.5 py-1 font-mono text-[10.5px] font-semibold text-[#86EFAC] backdrop-blur-md">
-                          Live views
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-center">
-                        <motion.div
-                          whileHover={{ scale: 1.08 }}
-                          className="flex h-14 w-14 items-center justify-center rounded-full bg-white/18 backdrop-blur-md ring-1 ring-white/25"
-                        >
-                          <Play className="ml-0.5 h-6 w-6 fill-white text-white" />
-                        </motion.div>
-                      </div>
-
-                      <div>
-                        <div className="text-[13.5px] font-semibold leading-snug text-white">
-                          {clip.title}
-                        </div>
-                        <div className="mt-1 font-mono text-[11px] text-[#86EFAC]">
-                          {clip.viewsLabel}
-                        </div>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-
-                  {/* Animated Waveform Scrubber */}
-                  <div className="relative flex h-10 items-center gap-[3px] rounded-[12px] bg-white/[0.08] px-2.5 py-2">
-                    {WAVEFORM.map((h, i) => (
-                      <span
-                        key={i}
-                        style={{ height: `${h}%` }}
-                        className={`flex-1 rounded-[2px] ${
-                          i < 9 ? "bg-[#22C55E]" : "bg-white/25"
-                        }`}
-                      />
-                    ))}
-                    <motion.span
-                      aria-hidden="true"
-                      animate={{ left: ["14%", "74%", "74%"] }}
-                      transition={{ duration: 4.4, repeat: Infinity, ease: "easeInOut" }}
-                      className="absolute -bottom-1 -top-1 w-[2.5px] rounded-full bg-[#E63946] shadow-[0_0_12px_rgba(230,57,70,0.9)]"
-                    />
-                  </div>
-                </div>
+            <div className="relative p-3 sm:p-4">
+              <div className="cp-dots" role="img" aria-label="A clip drawn as 1,000 dots, one dot for each real view">
+                {dots.map((d) => {
+                  const on = ROWS - 1 - d.row < litRows;
+                  return <i key={d.key} className={on ? (d.arrow ? "on p" : "on") : ""} />;
+                })}
               </div>
-
-              {/* Right Floating Payout Chip — completely beside phone, zero text wrap */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={clip.id}
-                  initial={{ opacity: 0, x: 14 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  transition={{ duration: 0.35 }}
-                  className="order-3 w-full max-w-[248px] shrink-0 rounded-[20px] border border-[#16A34A]/25 bg-white px-4 py-3.5 shadow-[0_20px_48px_rgba(13,14,17,0.07)] sm:mt-44"
-                >
-                  <div className="text-[11px] font-semibold text-[#6B7280]">
-                    Example payout for one Short
-                  </div>
-                  <div className="font-display mt-1 whitespace-nowrap text-[20px] font-extrabold tracking-[-0.03em] text-[#15803D]">
-                    {clip.symbol}
-                    {localPayout.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                  </div>
-                  <div className="mt-0.5 text-[11.5px] text-[#6B7280]">
-                    Paid in {clip.currency} at today&apos;s Textile FX rate
-                  </div>
-                </motion.div>
-              </AnimatePresence>
             </div>
-          </motion.div>
+            <div className="mt-3 text-center font-mono text-[12px] tracking-[0.04em] text-white/65">
+              1 dot = 1 real view
+            </div>
+          </div>
+
+          <div className="order-2 text-center lg:order-3 lg:text-left">
+            <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-white/65">
+              {rate != null ? "Live bounty rate" : "Bounty rate"}
+            </div>
+            <div className="mt-2 font-mono text-[20px]">
+              {rate != null ? `$${rate.toFixed(2)} per 1,000 views` : "Set by each brand"}
+            </div>
+            <svg className="mx-auto my-2 hidden h-[26px] w-[120px] lg:mx-0 lg:block" viewBox="0 0 120 26" aria-hidden="true">
+              <path d="M2 13h108" stroke="rgba(255,255,255,.5)" strokeWidth="2" strokeDasharray="3 5" />
+              <path d="M106 6l8 7-8 7" stroke="#fff" strokeWidth="2" fill="none" />
+            </svg>
+            <div
+              key={landed ? "in" : "out"}
+              className={`mt-2 whitespace-nowrap font-mono text-[44px] font-semibold tracking-[-0.04em] transition-opacity duration-300 lg:mt-0 lg:text-[46px] ${
+                landed ? "cp-pop text-[#FFB8D9] opacity-100" : "text-[#FFB8D9] opacity-25"
+              }`}
+            >
+              ₦1,458.06
+            </div>
+            <div className="mt-1 text-[19px] font-bold text-white/70 sm:text-[20px]">
+              A real payout: $1 landed in 17 seconds
+            </div>
+            {ngnRate && (
+              <div className="mt-2 font-mono text-[12px] text-white/55">
+                Today $1 = ₦{Number(ngnRate).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>

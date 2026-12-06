@@ -105,10 +105,10 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
       <div className="grid gap-12 lg:grid-cols-12">
         <form onSubmit={handleSubmit} className="space-y-7 lg:col-span-7">
           <div>
-            <h2 className="font-display text-[24px] font-bold tracking-[-0.025em] text-[#0D0E11]">
+            <h2 className="font-display text-[24px] font-black tracking-[-0.015em] text-[#0D0F2E]">
               Get Shorts made about you
             </h2>
-            <p className="mt-1.5 text-[15px] leading-relaxed text-[#525866]">
+            <p className="mt-1.5 text-[15px] leading-relaxed text-[#4A4F78]">
               Tell clippers what you want, set what you pay, and fund it from your own wallet. You only pay
               for real views, and the budget can never be overspent.
             </p>
@@ -144,30 +144,30 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
           />
 
           {error && (
-            <div className="border-l-2 border-[#E63946] bg-[#FEF2F2] px-4 py-3 text-[13.5px] text-[#991B1B]">{error}</div>
+            <div className="border-l-2 border-[#1C34FF] bg-[#FCEFF4] px-4 py-3 text-[13.5px] text-[#8A1A4A]">{error}</div>
           )}
 
           <button
             type="submit"
             disabled
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0D0E11] px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-[#E63946] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C34FF] px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-[#1428D6] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ArrowRight className="h-4 w-4" />
             Create your brand wallet
           </button>
-          <p className="text-center text-[12.5px] text-[#6B7280]">
+          <p className="text-center text-[12.5px] text-[#6A6F98]">
             Your budget stays in your own wallet. ClipPay only gets a capped key to pay clippers from it, and you can take
             that key back at any time.
           </p>
         </form>
 
         <aside className="lg:col-span-5">
-          <div className="sticky top-24 space-y-5 rounded-2xl border border-[#E6E8EE] bg-[#FAFBFD] p-6">
-            <p className="text-[12px] font-semibold text-[#15803D]">What ${budget} gets you</p>
-            <p className="font-display text-[34px] font-extrabold leading-none tracking-[-0.04em] text-[#0D0E11]">
+          <div className="sticky top-24 space-y-5 rounded-2xl border border-[#DFE2F7] bg-[#F4F5FF] p-6">
+            <p className="text-[12px] font-semibold text-[#D4146F]">What ${budget} gets you</p>
+            <p className="font-display text-[34px] font-black leading-none tracking-[-0.015em] text-[#0D0F2E]">
               {summary.views.toLocaleString()} views
             </p>
-            <ul className="space-y-3 text-[14px] leading-relaxed text-[#374151]">
+            <ul className="space-y-3 text-[14px] leading-relaxed text-[#2C3160]">
               <SummaryRow>
                 Each Short earns ${rate} for every 1,000 new views, up to ${clipCap}. It reaches the full ${clipCap} at{" "}
                 {summary.viewsForFullPay.toLocaleString()} views.
@@ -185,7 +185,7 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
                 a bug can go past it.
               </SummaryRow>
             </ul>
-            <p className="border-t border-[#ECEEF2] pt-4 text-[12.5px] text-[#6B7280]">
+            <p className="border-t border-[#DFE2F7] pt-4 text-[12.5px] text-[#6A6F98]">
               Runs for {days} days. Money left over at the end can be sent back to the wallet you paid from.
             </p>
           </div>
@@ -194,8 +194,8 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
 
       <LiveBounties campaigns={campaigns} />
 
-      <details className="rounded-xl border border-[#ECEEF2] px-5 py-4 text-[13.5px] text-[#525866]">
-        <summary className="cursor-pointer font-semibold text-[#0D0E11]">For the ClipPay team</summary>
+      <details className="rounded-xl border border-[#DFE2F7] px-5 py-4 text-[13.5px] text-[#4A4F78]">
+        <summary className="cursor-pointer font-semibold text-[#0D0F2E]">For the ClipPay team</summary>
         <div className="mt-4">
           <BrandKeyField />
           <AdminPause campaigns={campaigns} onChanged={onChanged} />
@@ -255,9 +255,9 @@ function FundingStep({
   if (status === "funded") {
     return (
       <div className="mx-auto max-w-xl space-y-5 py-6 text-center">
-        <ShieldCheck className="mx-auto h-10 w-10 text-[#15803D]" />
-        <h2 className="font-display text-[26px] font-bold tracking-[-0.03em] text-[#0D0E11]">Your bounty is live</h2>
-        <p className="text-[15px] leading-relaxed text-[#525866]">
+        <ShieldCheck className="mx-auto h-10 w-10 text-[#D4146F]" />
+        <h2 className="font-display text-[26px] font-black tracking-[-0.015em] text-[#0D0F2E]">Your bounty is live</h2>
+        <p className="text-[15px] leading-relaxed text-[#4A4F78]">
           Clippers can now claim &ldquo;{request.campaign.title}&rdquo;. Share this link with creators you want to reach.
         </p>
         <CopyLine value={clipLink} />
@@ -266,13 +266,13 @@ function FundingStep({
             href={`https://celoscan.io/tx/${fundingTx}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0D0E11] underline underline-offset-4"
+            className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#0D0F2E] underline underline-offset-4"
           >
             See your payment on Celoscan <ExternalLink className="h-3.5 w-3.5" />
           </a>
         )}
         <div>
-          <button type="button" onClick={onStartOver} className="text-[13px] text-[#6B7280] underline underline-offset-4">
+          <button type="button" onClick={onStartOver} className="text-[13px] text-[#6A6F98] underline underline-offset-4">
             Post another bounty
           </button>
         </div>
@@ -283,55 +283,55 @@ function FundingStep({
   return (
     <div className="mx-auto max-w-xl space-y-6 py-4">
       <div>
-        <p className="text-[12px] font-semibold text-[#E63946]">Last step</p>
-        <h2 className="mt-1 font-display text-[26px] font-bold tracking-[-0.03em] text-[#0D0E11]">
+        <p className="text-[12px] font-semibold text-[#1C34FF]">Last step</p>
+        <h2 className="mt-1 font-display text-[26px] font-black tracking-[-0.015em] text-[#0D0F2E]">
           Send ${request.amountUsdt} to start your bounty
         </h2>
-        <p className="mt-2 text-[15px] leading-relaxed text-[#525866]">
+        <p className="mt-2 text-[15px] leading-relaxed text-[#4A4F78]">
           Open MiniPay or any Celo wallet and send USD₮ on the Celo network. As soon as it arrives,
           &ldquo;{request.campaign.title}&rdquo; goes live.
         </p>
       </div>
 
       <div className="space-y-2">
-        <p className="text-[13px] font-semibold text-[#0D0E11]">1. Send exactly this amount</p>
+        <p className="text-[13px] font-semibold text-[#0D0F2E]">1. Send exactly this amount</p>
         <CopyLine value={request.exactAmountUsdt} />
-        <p className="text-[12.5px] text-[#6B7280]">
+        <p className="text-[12.5px] text-[#6A6F98]">
           The few extra hundredths of a cent are how we know this payment is yours. Please send this exact amount.
         </p>
       </div>
 
       <div className="space-y-2">
-        <p className="text-[13px] font-semibold text-[#0D0E11]">2. To the ClipPay bounty wallet</p>
-        <div className="flex items-center gap-3 rounded-xl border border-[#D8DCE4] bg-white px-4 py-3">
-          <Wallet className="h-4 w-4 shrink-0 text-[#525866]" />
-          <span className="min-w-0 flex-1 break-all font-mono text-[13.5px] text-[#0D0E11]">{request.payTo}</span>
+        <p className="text-[13px] font-semibold text-[#0D0F2E]">2. To the ClipPay bounty wallet</p>
+        <div className="flex items-center gap-3 rounded-xl border border-[#C9CDF0] bg-white px-4 py-3">
+          <Wallet className="h-4 w-4 shrink-0 text-[#4A4F78]" />
+          <span className="min-w-0 flex-1 break-all font-mono text-[13.5px] text-[#0D0F2E]">{request.payTo}</span>
           <button
             type="button"
             onClick={() => void navigator.clipboard?.writeText(request.payTo).then(() => setCopied(true))}
-            className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#0D0E11]"
+            className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#0D0F2E]"
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
-        <p className="text-[12.5px] text-[#6B7280]">
+        <p className="text-[12.5px] text-[#6A6F98]">
           USD₮ on Celo only. You can leave this page open: we check for your payment every 20 seconds.
         </p>
       </div>
 
-      {note && <p className="text-[13.5px] text-[#525866]">{note}</p>}
+      {note && <p className="text-[13.5px] text-[#4A4F78]">{note}</p>}
 
       <button
         type="button"
         onClick={() => void check()}
         disabled={status === "checking"}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0D0E11] px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-[#E63946] disabled:opacity-50"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1C34FF] px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-[#1428D6] disabled:opacity-50"
       >
         {status === "checking" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
         {status === "checking" ? "Looking for your payment…" : "I have sent it"}
       </button>
-      <button type="button" onClick={onStartOver} className="block w-full text-center text-[13px] text-[#6B7280] underline underline-offset-4">
+      <button type="button" onClick={onStartOver} className="block w-full text-center text-[13px] text-[#6A6F98] underline underline-offset-4">
         Start over
       </button>
     </div>
@@ -343,28 +343,28 @@ function LiveBounties({ campaigns }: { campaigns: Campaign[] }) {
   if (live.length === 0) return null;
   return (
     <section>
-      <h3 className="font-display text-[20px] font-bold tracking-[-0.025em] text-[#0D0E11]">Bounties running now</h3>
-      <div className="mt-4 divide-y divide-[#ECEEF2] border-y border-[#ECEEF2]">
+      <h3 className="font-display text-[20px] font-black tracking-[-0.015em] text-[#0D0F2E]">Bounties running now</h3>
+      <div className="mt-4 divide-y divide-[#DFE2F7] border-y border-[#DFE2F7]">
         {live.map((c) => {
           const pct = Math.min(100, (c.spentUsdt / Math.max(0.01, c.totalBudgetUsdt)) * 100);
           return (
             <div key={c.id} className="grid gap-3 py-5 sm:grid-cols-12 sm:items-center">
               <div className="sm:col-span-7">
-                <p className="text-[12.5px] font-semibold text-[#525866]">{c.brandName}</p>
-                <p className="font-display text-[16.5px] font-bold text-[#0D0E11]">{c.title}</p>
-                <p className="mt-0.5 text-[13px] text-[#6B7280]">
+                <p className="text-[12.5px] font-semibold text-[#4A4F78]">{c.brandName}</p>
+                <p className="font-display text-[16.5px] font-black text-[#0D0F2E]">{c.title}</p>
+                <p className="mt-0.5 text-[13px] text-[#6A6F98]">
                   ${c.ratePer1kUsdt} per 1,000 views, up to ${c.maxPerClipUsdt} a Short
                 </p>
               </div>
               <div className="sm:col-span-5">
-                <div className="mb-1.5 flex justify-between text-[12.5px] text-[#525866]">
+                <div className="mb-1.5 flex justify-between text-[12.5px] text-[#4A4F78]">
                   <span>Paid to clippers</span>
-                  <span className="font-semibold text-[#0D0E11]">
+                  <span className="font-semibold text-[#0D0F2E]">
                     ${c.spentUsdt.toFixed(2)} of ${c.totalBudgetUsdt.toFixed(0)}
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ECEEF2]">
-                  <div className="h-full rounded-full bg-[#15803D]" style={{ width: `${Math.max(3, pct)}%` }} />
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DFE2F7]">
+                  <div className="h-full rounded-full bg-[#D4146F]" style={{ width: `${Math.max(3, pct)}%` }} />
                 </div>
               </div>
             </div>
@@ -382,7 +382,7 @@ function AdminPause({ campaigns, onChanged }: { campaigns: Campaign[]; onChanged
   if (!live) return null;
   return (
     <div className="space-y-2">
-      <p className="text-[13px] text-[#525866]">
+      <p className="text-[13px] text-[#4A4F78]">
         Stops every payout at once by revoking the agent&apos;s spending key on chain. Clippers are refused until a new key
         is granted.
       </p>
@@ -405,11 +405,11 @@ function AdminPause({ campaigns, onChanged }: { campaigns: Campaign[]; onChanged
             setBusy(false);
           }
         }}
-        className="rounded-full border border-[#E63946]/50 px-4 py-2 text-[13px] font-semibold text-[#E63946] transition hover:bg-[#E63946] hover:text-white disabled:opacity-50"
+        className="rounded-full border border-[#1C34FF]/50 px-4 py-2 text-[13px] font-semibold text-[#1C34FF] transition hover:bg-[#1428D6] hover:text-white disabled:opacity-50"
       >
         {busy ? "Pausing…" : "Pause all payouts"}
       </button>
-      {msg && <p className="text-[13px] text-[#0D0E11]">{msg}</p>}
+      {msg && <p className="text-[13px] text-[#0D0F2E]">{msg}</p>}
     </div>
   );
 }
@@ -417,7 +417,7 @@ function AdminPause({ campaigns, onChanged }: { campaigns: Campaign[]; onChanged
 function SummaryRow({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex gap-2.5">
-      <Check className="mt-1 h-4 w-4 shrink-0 text-[#15803D]" />
+      <Check className="mt-1 h-4 w-4 shrink-0 text-[#D4146F]" />
       <span>{children}</span>
     </li>
   );
@@ -438,7 +438,7 @@ function Choice<T extends number>({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-[13.5px] font-semibold text-[#0D0E11]">{label}</p>
+      <p className="text-[13.5px] font-semibold text-[#0D0F2E]">{label}</p>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <button
@@ -447,8 +447,8 @@ function Choice<T extends number>({
             onClick={() => onChange(o)}
             className={`rounded-full px-4 py-2 text-[14px] font-semibold transition ${
               o === value
-                ? "bg-[#0D0E11] text-white"
-                : "border border-[#D8DCE4] bg-white text-[#374151] hover:border-[#0D0E11]"
+                ? "bg-[#1C34FF] text-white"
+                : "border border-[#C9CDF0] bg-white text-[#2C3160] hover:border-[#0D0F2E]"
             }`}
           >
             {format(o)}
@@ -474,13 +474,13 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="text-[13.5px] font-semibold text-[#0D0E11]">{label}</label>
+      <label className="text-[13.5px] font-semibold text-[#0D0F2E]">{label}</label>
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 text-[14.5px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none transition focus:border-[#0D0E11]"
+        className="w-full rounded-xl border border-[#C9CDF0] bg-white px-4 py-3 text-[14.5px] text-[#0D0F2E] placeholder:text-[#9497BD] outline-none transition focus:border-[#0D0F2E]"
       />
     </div>
   );
@@ -489,12 +489,12 @@ function Field({
 function CopyLine({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 text-left">
-      <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-[#0D0E11]">{value}</span>
+    <div className="flex items-center gap-3 rounded-xl border border-[#C9CDF0] bg-white px-4 py-3 text-left">
+      <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-[#0D0F2E]">{value}</span>
       <button
         type="button"
         onClick={() => void navigator.clipboard?.writeText(value).then(() => setCopied(true))}
-        className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#0D0E11]"
+        className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#0D0F2E]"
       >
         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
         {copied ? "Copied" : "Copy"}

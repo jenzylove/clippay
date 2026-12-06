@@ -34,10 +34,10 @@ export default function HomePage() {
   }, [loadData]);
 
   return (
-    <div className="min-h-screen bg-white text-[#0D0E11]">
-      <TopNav />
+    <div className="min-h-screen bg-white text-[#0D0F2E]">
+      <TopNav tone="cobalt" />
       <main>
-        <HeroPlayhead corridors={corridors} />
+        <HeroPlayhead corridors={corridors} campaigns={campaigns} />
         <PayoutCalculatorSection corridors={corridors} />
         <ComparisonSection />
         <LandingSections campaigns={campaigns} />

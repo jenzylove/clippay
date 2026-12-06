@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Darker Grotesque", "Chivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Darker Grotesque", "Chivo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Red Hat Mono", "Chivo Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 * {
@@ -12,49 +12,68 @@
 
 body {
   background: #ffffff;
-  color: #0d0e11;
+  color: #0d0f2e;
+  font-weight: 500;
+  /* Darker Grotesque has a small x-height; this keeps body copy readable at its set size. */
+  font-size-adjust: 0.5;
 }
 
 .font-display {
   font-family: var(--font-display);
 }
 
-@keyframes playheadScrub {
-  0% {
-    left: 12%;
-  }
-  65% {
-    left: 74%;
-  }
-  100% {
-    left: 74%;
+/* Opt out of the x-height adjust where a size is set for Darker Grotesque itself. */
+.cp-raw {
+  font-size-adjust: none;
+}
+
+/* Hero: the 1,000 dot clip */
+.cp-dots {
+  display: grid;
+  grid-template-columns: repeat(25, var(--dot));
+  gap: var(--gap);
+  --dot: 7px;
+  --gap: 3px;
+}
+.cp-dots i {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background-color 0.25s ease, transform 0.25s ease;
+}
+.cp-dots i.on {
+  background: #ffffff;
+}
+.cp-dots i.on.p {
+  background: #ff6fb5;
+}
+@media (max-width: 500px) {
+  .cp-dots {
+    --dot: 6px;
+    --gap: 2.6px;
   }
 }
 
-@keyframes payoutPop {
-  0%,
-  55% {
-    opacity: 0.78;
-    transform: translateY(3px);
+@keyframes cpPop {
+  from {
+    transform: scale(0.4);
+    opacity: 0.2;
   }
-  70%,
-  100% {
+  to {
+    transform: none;
     opacity: 1;
-    transform: translateY(0);
   }
 }
-
-.animate-playhead {
-  animation: playheadScrub 4.5s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
-}
-
-.animate-payout-chip {
-  animation: payoutPop 4.5s ease-out infinite alternate;
+.cp-pop {
+  animation: cpPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-playhead,
-  .animate-payout-chip {
+  .cp-pop {
     animation: none;
+  }
+  .cp-dots i {
+    transition: none;
   }
 }

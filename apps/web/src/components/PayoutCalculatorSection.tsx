@@ -31,7 +31,7 @@ export function PayoutCalculatorSection({ corridors }: Props) {
   const earnedLocal = earnedUsd * fxRate;
 
   return (
-    <section id="calculator" className="border-b border-[#ECEEF2] bg-[#FAFBFD]">
+    <section id="calculator" className="border-b border-[#DFE2F7] bg-[#F4F5FF]">
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -43,10 +43,10 @@ export function PayoutCalculatorSection({ corridors }: Props) {
           {/* Left Interactive Controls */}
           <div className="space-y-7 lg:col-span-6">
             <div>
-              <h2 className="font-display text-[32px] font-bold leading-[1.1] tracking-[-0.035em] text-[#0D0E11] sm:text-[40px]">
+              <h2 className="font-display text-[32px] font-black leading-[1.1] tracking-[-0.015em] text-[#0D0F2E] sm:text-[40px]">
                 See what views are worth in your currency.
               </h2>
-              <p className="mt-3 text-[16px] text-[#525866]">
+              <p className="mt-3 text-[16px] text-[#4A4F78]">
                 Slide the view count and pick your country. The rate is the live Textile FX quote on
                 Celo. Every bounty also caps what one Short can earn, so check the bounty before you clip.
               </p>
@@ -61,8 +61,8 @@ export function PayoutCalculatorSection({ corridors }: Props) {
                   onClick={() => setMarketIdx(i)}
                   className={`rounded-full px-4 py-2 text-[13.5px] font-semibold transition ${
                     i === marketIdx
-                      ? "bg-[#0D0E11] text-white"
-                      : "border border-[#D8DCE4] bg-white text-[#525866] hover:border-[#0D0E11] hover:text-[#0D0E11]"
+                      ? "bg-[#1C34FF] text-white"
+                      : "border border-[#C9CDF0] bg-white text-[#4A4F78] hover:border-[#0D0F2E] hover:text-[#0D0F2E]"
                   }`}
                 >
                   {m.country}
@@ -73,10 +73,10 @@ export function PayoutCalculatorSection({ corridors }: Props) {
             {/* Views Slider */}
             <div className="space-y-3">
               <div className="flex items-baseline justify-between">
-                <label className="text-[14px] font-semibold text-[#0D0E11]">
+                <label className="text-[14px] font-semibold text-[#0D0F2E]">
                   YouTube Short views
                 </label>
-                <span className="font-display text-[22px] font-bold text-[#0D0E11]">
+                <span className="font-display text-[22px] font-black text-[#0D0F2E]">
                   {views.toLocaleString()} views
                 </span>
               </div>
@@ -87,9 +87,9 @@ export function PayoutCalculatorSection({ corridors }: Props) {
                 step={1000}
                 value={views}
                 onChange={(e) => setViews(Number(e.target.value))}
-                className="h-2 w-full cursor-pointer appearance-none rounded-full bg-[#E2E6EE] accent-[#E63946]"
+                className="h-2 w-full cursor-pointer appearance-none rounded-full bg-[#DFE2F7] accent-[#1C34FF]"
               />
-              <div className="flex justify-between font-mono text-[11.5px] text-[#7A8191]">
+              <div className="flex justify-between font-mono text-[11.5px] text-[#6A6F98]">
                 <span>1,000</span>
                 <span>25,000</span>
                 <span>50,000</span>
@@ -99,7 +99,7 @@ export function PayoutCalculatorSection({ corridors }: Props) {
 
             {/* Rate per 1k selector */}
             <div className="flex flex-wrap items-center gap-2.5 text-[13.5px]">
-              <span className="font-medium text-[#525866]">Bounty rate per 1k views:</span>
+              <span className="font-medium text-[#4A4F78]">Bounty rate per 1k views:</span>
               {[1, 1.5, 2, 3].map((r) => (
                 <button
                   key={r}
@@ -107,8 +107,8 @@ export function PayoutCalculatorSection({ corridors }: Props) {
                   onClick={() => setRatePer1k(r)}
                   className={`rounded-full px-3.5 py-1 font-mono text-[12.5px] font-semibold transition ${
                     ratePer1k === r
-                      ? "bg-[#E63946] text-white"
-                      : "border border-[#D8DCE4] bg-white text-[#374151] hover:border-[#0D0E11]"
+                      ? "bg-[#1C34FF] text-white"
+                      : "border border-[#C9CDF0] bg-white text-[#2C3160] hover:border-[#0D0F2E]"
                   }`}
                 >
                   ${r.toFixed(2)}
@@ -118,9 +118,9 @@ export function PayoutCalculatorSection({ corridors }: Props) {
           </div>
 
           {/* Right live output */}
-          <div className="border-t border-[#E6E8EE] pt-10 lg:col-span-6 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
+          <div className="border-t border-[#DFE2F7] pt-10 lg:col-span-6 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#15803D]">
+              <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#D4146F]">
                 <Zap className="h-4 w-4" />
                 At this rate ({market.country})
               </div>
@@ -129,12 +129,12 @@ export function PayoutCalculatorSection({ corridors }: Props) {
                 initial={{ opacity: 0.6, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
-                className="font-display text-[48px] font-extrabold tracking-[-0.04em] text-[#0D0E11] sm:text-[58px]"
+                className="font-display text-[48px] font-black tracking-[-0.015em] text-[#D4146F] sm:text-[58px]"
               >
                 {market.symbol}
                 {earnedLocal.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </motion.div>
-              <div className="text-[14.5px] text-[#525866]">
+              <div className="text-[14.5px] text-[#4A4F78]">
                 ${earnedUsd.toFixed(2)} of bounty money, swapped at today&apos;s live rate and sent to your wallet in one
                 transaction.
               </div>
@@ -143,7 +143,7 @@ export function PayoutCalculatorSection({ corridors }: Props) {
             <div className="mt-8">
               <Link
                 href="/studio"
-                className="inline-flex items-center gap-2 rounded-full bg-[#0D0E11] px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-[#E63946]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#1C34FF] px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-[#1428D6]"
               >
                 See the open bounty
                 <ArrowRight className="h-4 w-4" />
