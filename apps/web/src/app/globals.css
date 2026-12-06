@@ -19,7 +19,8 @@ body {
 /* Clash Display is already tight: undo the old negative tracking so headings never cram */
 h1, h2, h3, h4, .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.01em !important;
+  letter-spacing: 0 !important;
+  word-spacing: 0.12em;
 }
 
 .font-display {
