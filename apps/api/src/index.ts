@@ -19,6 +19,7 @@ import {
   fetchLiveYouTubeChannel,
   fetchLiveClip,
   getClipperHuman,
+  JUDGE_CAMPAIGN_ID,
   startClipperVerification,
   fetchLiveYouTubeVideo,
   getBuilderCode,
@@ -187,7 +188,7 @@ app.use("/api/*", async (c, next) => {
   if (ADMIN_ROUTES.some((match) => match(method, c.req.path)) && !isAdminRequest(c.req.raw.headers)) {
     return c.json({ error: "Only the brand that owns this campaign can do this.", code: "BRAND_ONLY" }, 401);
   }
-  if (method === "GET" || method === "OPTIONS" || method === "HEAD") {
+  if ((method === "GET" || method === "OPTIONS" || method === "HEAD") && !c.req.path.startsWith("/api/cron/")) {
     return withLedgerRead(db, () => next());
   }
   return withLedgerWrite(db, () => next());
@@ -311,7 +312,7 @@ app.get("/api/corridors", async (c) => {
 // Campaigns CRUD + 1-Tx Altana Session Revocation
 // -----------------------------------------------------------------------------
 app.get("/api/campaigns", (c) => {
-  return c.json({ campaigns: db.listCampaigns() });
+  return c.json({ campaigns: db.listCampaigns().filter((x) => x.id !== JUDGE_CAMPAIGN_ID) });
 });
 
 app.post("/api/campaigns", async (c) => {
@@ -674,45 +675,48 @@ app.get("/api/ownership-code", (c) => {
 // 1) live YouTube check  2) Textile FX firm quote  3) swap and pay through the
 // capped Altana session key  4) write the receipt to the durable ledger
 // -----------------------------------------------------------------------------
-app.post("/api/claim", async (c) => {
-  const claimStartedAt = Date.now();
-  const idempotencyKey = c.req.header("Idempotency-Key")?.trim();
-  if (idempotencyKey) {
-    const cached = getCachedIdempotentClaim(idempotencyKey);
-    if (cached) {
-      c.header("X-Idempotency-Replay", "true");
-      return c.json(cached.body, cached.status as 200 | 400 | 402 | 403 | 404 | 409 | 422 | 429 | 500);
-    }
-  }
+// -----------------------------------------------------------------------------
+// One payout path for everything: a clipper's claim, the agent's own re-checks,
+// and a judge pass. Live read, every check, Textile quote, Altana capped key,
+// receipt saved before anything else.
+// -----------------------------------------------------------------------------
+type SettleSource = "claim" | "watch" | "judge";
 
-  const parsed = claimSchema.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) {
-    return c.json({ error: "Check the Short link and the wallet address.", issues: parsed.error.issues }, 400);
-  }
+interface SettleInput {
+  campaignId: string;
+  videoUrl: string;
+  clipperWallet: string;
+  payoutCurrency: SupportedLocalCurrency;
+  source: SettleSource;
+  judgePass?: string;
+}
 
-  const input = parsed.data;
+interface SettleResult {
+  status: 200 | 400 | 403 | 404 | 409 | 422 | 503;
+  body: Record<string, unknown>;
+}
+
+async function settleClip(input: SettleInput): Promise<SettleResult> {
+  const startedAt = Date.now();
   const campaign = db.getCampaign(input.campaignId);
-  if (!campaign) {
-    return c.json({ error: "Campaign not found" }, 404);
-  }
+  if (!campaign) return { status: 404, body: { error: "Campaign not found" } };
   if (campaign.sessionStatus !== "active") {
-    return c.json({ error: "The brand has paused this campaign. No payouts right now." }, 403);
+    return { status: 403, body: { error: "The brand has paused this campaign. No payouts right now." } };
   }
-  if (campaign.expiryUnix * 1000 < Date.now()) {
-    return c.json({ error: "This campaign has ended." }, 403);
-  }
+  if (campaign.expiryUnix * 1000 < Date.now()) return { status: 403, body: { error: "This campaign has ended." } };
 
   const altanaSession = loadAltanaSessionFromEnv();
-  if (!altanaSession) {
-    return c.json({ error: "Payouts are not switched on yet. Please try again later." }, 503);
-  }
+  if (!altanaSession) return { status: 503, body: { error: "Payouts are not switched on yet. Please try again later." } };
 
   let video: Awaited<ReturnType<typeof fetchLiveClip>>;
   try {
     video = await fetchLiveClip(input.videoUrl);
   } catch (err) {
     const msg = err instanceof Error && /Paste a YouTube|could not find/.test(err.message) ? err.message : null;
-    return c.json({ error: msg ?? "We could not read that clip. Check that the link is right and the video is public." }, 400);
+    return {
+      status: 400,
+      body: { error: msg ?? "We could not read that clip. Check that the link is right and the video is public." },
+    };
   }
   if (video.dataPayment?.txHash) {
     db.recordProof({
@@ -722,14 +726,17 @@ app.post("/api/claim", async (c) => {
       txHash: video.dataPayment.txHash,
       celoscanUrl: getCeloscanTxUrl(video.dataPayment.txHash),
       erc8021Verified: false,
-      detailsJson: JSON.stringify({ platform: video.platform, videoId: video.videoId }),
+      detailsJson: JSON.stringify({ platform: video.platform, videoId: video.videoId, source: input.source }),
     });
   }
 
-  // A Short is paid to one wallet only: the first wallet it was paid to.
+  // A clip is paid to one wallet only: the first wallet it was paid to.
   const ownerWallet = db.getVideoOwnerWallet(campaign.id, video.videoId);
   if (ownerWallet && ownerWallet.toLowerCase() !== input.clipperWallet.toLowerCase()) {
-    return c.json({ error: "This Short is already being paid to another wallet.", code: "VIDEO_OWNED_BY_OTHER_WALLET" }, 409);
+    return {
+      status: 409,
+      body: { error: "This clip is already being paid to another wallet.", code: "VIDEO_OWNED_BY_OTHER_WALLET", video },
+    };
   }
 
   const hs = await humanStanding(campaign.id, input.clipperWallet);
@@ -742,6 +749,7 @@ app.post("/api/claim", async (c) => {
     ownerBio: video.ownerBio,
     humanVerified: hs.humanVerified,
     humanBonusAlreadyPaid: hs.humanBonusAlreadyPaid,
+    judgePass: input.source === "judge",
     clipperWallet: input.clipperWallet,
     previouslyPaidViews: db.getPreviouslyPaidViews(campaign.id, video.videoId),
     previouslyPaidUsdt: db.getPreviouslyPaidUsdt(campaign.id, video.videoId),
@@ -749,10 +757,13 @@ app.post("/api/claim", async (c) => {
   });
 
   if (!evaluation.approved) {
-    return c.json({ approved: false, error: evaluation.reasons.join(" "), evaluation, video }, 422);
+    // Not ready yet (or not eligible): the agent keeps watching real claims and pays when views grow
+    if (input.source === "claim" && evaluation.checks.ownershipTagPassed) {
+      db.watchClip({ campaignId: campaign.id, videoUrl: video.url, clipperWallet: input.clipperWallet, payoutCurrency: input.payoutCurrency });
+    }
+    return { status: 422, body: { approved: false, error: evaluation.reasons.join(" "), evaluation, video } };
   }
 
-  // Live 60 second Textile FX firm quote: USD₮ to the clipper's local stablecoin
   const quote = await requestTextileFirmQuote({
     payoutUsdt: evaluation.payoutUsdt,
     targetCurrency: input.payoutCurrency,
@@ -762,16 +773,12 @@ app.post("/api/claim", async (c) => {
       process.env.AGENT_SESSION_PRIVATE_KEY) as Hex | undefined,
   });
 
-  // Swap and pay in one batch, signed only by the capped, allowlisted Altana session key
   const settlement = await executeAltanaScopedCalls({
     session: altanaSession,
-    calls: buildTextilePayoutBatchCalls({
-      quote,
-      clipperWalletAddress: input.clipperWallet as Address,
-    }),
+    calls: buildTextilePayoutBatchCalls({ quote, clipperWalletAddress: input.clipperWallet as Address }),
   });
 
-  // Record the receipt first, so a settled payout is never forgotten
+  // Receipt first, so a settled payout is never forgotten
   db.updateCampaignSpent(campaign.id, evaluation.payoutUsdt);
   const paidSubmission = db.recordSubmission({
     id: `sub_${crypto.randomUUID().slice(0, 8)}`,
@@ -792,6 +799,8 @@ app.post("/api/claim", async (c) => {
     channelId: video.channelId,
     bonusUsdt: evaluation.metrics.postBonusUsdt,
     humanNullifier: hs.human.humanNullifier ?? undefined,
+    judgePass: input.judgePass,
+    paidBy: input.source,
     status: "paid",
     rejectionReason: null,
     x402FeeWaived: false,
@@ -799,54 +808,128 @@ app.post("/api/claim", async (c) => {
     textileTxHash: settlement.txHash,
     erc8004TxHash: null,
     erc8021Verified: settlement.erc8021Verified,
-    settledInMs: Date.now() - claimStartedAt,
+    settledInMs: Date.now() - startedAt,
   });
+  if (input.source === "claim") {
+    db.watchClip({ campaignId: campaign.id, videoUrl: video.url, clipperWallet: input.clipperWallet, payoutCurrency: input.payoutCurrency });
+  }
   db.recordProof({
     id: `prf_${crypto.randomUUID().slice(0, 8)}`,
     category: "textile_fx_payout",
-    label: `Paid ${video.channelTitle}: $${evaluation.payoutUsdt} USD₮ to ${quote.buyAmountFormatted} ${input.payoutCurrency}`,
+    label:
+      input.source === "judge"
+        ? `Judge pass: $${evaluation.payoutUsdt} USD₮ to ${quote.buyAmountFormatted} ${input.payoutCurrency}`
+        : `${input.source === "watch" ? "Agent re-check paid" : "Paid"} ${video.channelTitle}: $${evaluation.payoutUsdt} USD₮ to ${quote.buyAmountFormatted} ${input.payoutCurrency}`,
     txHash: settlement.txHash,
     celoscanUrl: settlement.celoscanUrl,
     erc8021Verified: settlement.erc8021Verified,
     detailsJson: JSON.stringify({
       quoteId: quote.quoteId,
       corridor: quote.corridor,
-      effectiveRate: quote.effectiveRate,
       clipperWallet: input.clipperWallet,
       videoId: video.videoId,
+      source: input.source,
     }),
   });
 
-  await submitTextileRfqTxHash({
-    rfqId: quote.quoteId,
-    claimToken: quote.claimToken,
-    txHash: settlement.txHash,
-  }).catch((err) => console.error("Textile RFQ tx report warning:", err));
+  await submitTextileRfqTxHash({ rfqId: quote.quoteId, claimToken: quote.claimToken, txHash: settlement.txHash }).catch(
+    (err) => console.error("Textile RFQ tx report warning:", err)
+  );
 
-  const responsePayload = {
-    approved: true,
-    submission: paidSubmission,
-    video,
-    evaluation,
-    textileQuote: {
-      quoteId: quote.quoteId,
-      corridor: quote.corridor,
-      effectiveRate: quote.effectiveRate,
-      buyAmountFormatted: quote.buyAmountFormatted,
-      expiresAtUnix: quote.expiresAtUnix,
-    },
-    transactions: {
-      textileSettlementTxHash: settlement.txHash,
-      textileSettlementCeloscanUrl: settlement.celoscanUrl,
-      erc8021Verified: settlement.erc8021Verified,
+  return {
+    status: 200,
+    body: {
+      approved: true,
+      submission: paidSubmission,
+      video,
+      evaluation,
+      textileQuote: {
+        quoteId: quote.quoteId,
+        corridor: quote.corridor,
+        effectiveRate: quote.effectiveRate,
+        buyAmountFormatted: quote.buyAmountFormatted,
+        expiresAtUnix: quote.expiresAtUnix,
+      },
+      transactions: {
+        textileSettlementTxHash: settlement.txHash,
+        textileSettlementCeloscanUrl: settlement.celoscanUrl,
+        erc8021Verified: settlement.erc8021Verified,
+      },
     },
   };
+}
 
+app.post("/api/claim", async (c) => {
+  const idempotencyKey = c.req.header("Idempotency-Key")?.trim();
   if (idempotencyKey) {
-    saveIdempotentClaim(idempotencyKey, 200, responsePayload);
+    const cached = getCachedIdempotentClaim(idempotencyKey);
+    if (cached) {
+      c.header("X-Idempotency-Replay", "true");
+      return c.json(cached.body, cached.status as 200 | 400 | 402 | 403 | 404 | 409 | 422 | 429 | 500);
+    }
   }
+  const parsed = claimSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Check the clip link and the wallet address.", issues: parsed.error.issues }, 400);
+  }
+  const result = await settleClip({ ...parsed.data, source: "claim" });
+  if (idempotencyKey && result.status === 200) saveIdempotentClaim(idempotencyKey, 200, result.body);
+  return c.json(result.body, result.status);
+});
 
-  return c.json(responsePayload);
+// -----------------------------------------------------------------------------
+// The agent's own re-checks: once a day it re-reads every watched clip and pays
+// new views as soon as they are worth $1, without the clipper coming back.
+// -----------------------------------------------------------------------------
+app.get("/api/cron/watch", async (c) => {
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!secret || c.req.header("authorization") !== `Bearer ${secret}`) {
+    return c.json({ error: "Not allowed" }, 401);
+  }
+  const due = db.listWatchedClips().slice(0, 15);
+  const results: Array<{ videoUrl: string; status: number; paid?: number }> = [];
+  for (const w of due) {
+    const r = await settleClip({ ...w, source: "watch" }).catch(() => ({ status: 503 as const, body: {} }));
+    const paid = r.status === 200 ? Number((r.body.evaluation as { payoutUsdt?: number } | undefined)?.payoutUsdt ?? 0) : undefined;
+    results.push({ videoUrl: w.videoUrl, status: r.status, paid });
+    db.touchWatchedClip(w.campaignId, w.videoUrl, r.status === 409 || r.status === 404);
+  }
+  return c.json({ checked: results.length, results });
+});
+
+// -----------------------------------------------------------------------------
+// Judge pass: a judge pays nothing and posts nothing. Paste any public clip and a
+// wallet; every check runs live except "you own this clip", and the agent pays
+// $1 in the judge's currency through the real Textile and Altana path.
+// -----------------------------------------------------------------------------
+const judgeSchema = z.object({
+  pass: z.string().trim().min(4).max(40),
+  videoUrl: z.string().min(5),
+  clipperWallet: z.string().regex(/^0x[a-fA-F0-9]{40}$/, "Enter a valid Celo wallet address"),
+  payoutCurrency: z.enum(LOCAL_CORRIDOR_SYMBOLS as [SupportedLocalCurrency, ...SupportedLocalCurrency[]]),
+});
+
+app.post("/api/judge/try", async (c) => {
+  const parsed = judgeSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: "Enter your judge pass, a clip link and a wallet." }, 400);
+  const valid = (process.env.JUDGE_PASSES ?? "")
+    .split(",")
+    .map((p) => p.trim().toUpperCase())
+    .filter(Boolean);
+  const pass = parsed.data.pass.toUpperCase();
+  if (!valid.includes(pass)) return c.json({ error: "That judge pass is not valid." }, 403);
+  if (db.isJudgePassUsed(pass)) {
+    return c.json({ error: "This judge pass has already been used. Each pass pays once." }, 409);
+  }
+  const result = await settleClip({
+    campaignId: JUDGE_CAMPAIGN_ID,
+    videoUrl: parsed.data.videoUrl,
+    clipperWallet: parsed.data.clipperWallet,
+    payoutCurrency: parsed.data.payoutCurrency,
+    source: "judge",
+    judgePass: pass,
+  });
+  return c.json(result.body, result.status);
 });
 
 // -----------------------------------------------------------------------------

@@ -291,6 +291,8 @@ export function evaluateClipSubmission(params: {
   humanBonusAlreadyPaid?: boolean;
   /** TikTok and Instagram: the code may also sit in the account bio */
   ownerBio?: string;
+  /** Judge pass: replaces only the "you own this clip" check; one fixed payout per pass */
+  judgePass?: boolean;
   now?: number;
 }): ClipEvaluationResult {
   const {
@@ -305,6 +307,7 @@ export function evaluateClipSubmission(params: {
     humanVerified = false,
     humanBonusAlreadyPaid = false,
     ownerBio = "",
+    judgePass = false,
     now = Date.now(),
   } = params;
   const reasons: string[] = [];
@@ -315,6 +318,7 @@ export function evaluateClipSubmission(params: {
   const lowerFullText = fullText.toLowerCase();
 
   const ownershipTagPassed =
+    judgePass ||
     video.description.toLowerCase().includes(requiredOwnershipTag) ||
     ownerBio.toLowerCase().includes(requiredOwnershipTag);
   if (!ownershipTagPassed) {
@@ -324,6 +328,7 @@ export function evaluateClipSubmission(params: {
   }
 
   const brandMentionPassed =
+    judgePass ||
     campaign.requiredTag.trim() === "" ||
     lowerFullText.includes(campaign.requiredTag.trim().toLowerCase());
   if (!brandMentionPassed) {
@@ -376,7 +381,9 @@ export function evaluateClipSubmission(params: {
     (channel.subscriberCount ?? 0) >= minSubs;
   const offersBonus = (campaign.postBonusUsdt ?? 0) > 0;
   let postBonusUsdt = 0;
-  if (offersBonus && previouslyPaidUsdt === 0) {
+  if (judgePass && offersBonus && previouslyPaidUsdt === 0) {
+    postBonusUsdt = campaign.postBonusUsdt ?? 0;
+  } else if (offersBonus && previouslyPaidUsdt === 0) {
     if (channelBonusAlreadyPaid) {
       notes.push("This channel already got its one time bonus.");
     } else if (humanVerified) {

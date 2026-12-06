@@ -45,6 +45,14 @@ export function TopNav({ rightSlot }: Props) {
           >
             Proof
           </Link>
+          <Link
+            href="/judge"
+            className={`transition hover:text-[#0D0E11] ${
+              pathname === "/judge" ? "font-semibold text-[#0D0E11]" : ""
+            }`}
+          >
+            For judges
+          </Link>
         </nav>
 
         <div className="flex items-center gap-3">

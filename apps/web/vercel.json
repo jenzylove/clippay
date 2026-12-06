@@ -1,4 +1,10 @@
 {
   "framework": "nextjs",
-  "buildCommand": "cd ../.. && npm run build"
+  "buildCommand": "cd ../.. && npm run build",
+  "crons": [
+    {
+      "path": "/api/cron/watch",
+      "schedule": "0 9 * * *"
+    }
+  ]
 }

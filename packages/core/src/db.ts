@@ -95,6 +95,9 @@ export interface SubmissionRecord {
   humanNullifier?: string;
   /** Measured time from the claim request to the payout transaction confirming */
   settledInMs?: number;
+  /** Who triggered the payout: the clipper, the agent's own re-check, or a judge pass */
+  paidBy?: "claim" | "watch" | "judge";
+  judgePass?: string;
 }
 
 export interface ProofRecord {
@@ -221,17 +224,31 @@ export const LIVE_CAMPAIGN_SEED = {
   expiryUnix: Math.floor(Date.parse("2026-12-19T23:00:00.000Z") / 1000),
 } as const;
 
+export interface WatchedClip {
+  campaignId: string;
+  videoUrl: string;
+  clipperWallet: string;
+  payoutCurrency: SupportedLocalCurrency;
+  addedAt: string;
+  lastCheckedAt: string | null;
+}
+
 export interface LedgerState {
   campaigns: CampaignRecord[];
   submissions: SubmissionRecord[];
   proofs: ProofRecord[];
+  watched?: WatchedClip[];
 }
+
+/** A separate small budget for judge passes, so judge payouts never mix with real clippers' numbers. */
+export const JUDGE_CAMPAIGN_ID = "camp_judge_pass";
 
 export class ClipPayDatabase {
   private db: SqliteDbLike | null;
   private memCampaigns = new Map<string, CampaignRecord>();
   private memSubmissions: SubmissionRecord[] = [];
   private memProofs: ProofRecord[] = [];
+  private memWatched: WatchedClip[] = [];
 
   constructor(dbPath?: string, options: { memoryOnly?: boolean } = {}) {
     const isVercel = process.env.VERCEL === "1";
@@ -269,6 +286,25 @@ export class ClipPayDatabase {
 
   /** Creates the live campaign once if the ledger does not have it yet. */
   ensureLiveCampaign(): void {
+    if (!this.getCampaign(JUDGE_CAMPAIGN_ID)) {
+      const judge = this.createCampaign({
+        id: JUDGE_CAMPAIGN_ID,
+        title: "Judge pass",
+        brandName: "ClipPay",
+        sourceVideoUrl: "https://clippay-jet.vercel.app",
+        requiredTag: "",
+        ratePer1kUsdt: 0,
+        maxPerClipUsdt: 1,
+        totalBudgetUsdt: 10,
+        postBonusUsdt: 1,
+        altanaWalletAddress:
+          process.env.ALTANA_WALLET_ADDRESS?.trim() || "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da",
+        altanaSessionId: "env_session",
+        expiryUnix: LIVE_CAMPAIGN_SEED.expiryUnix,
+        allowPreExistingVideo: true,
+      });
+      if (!this.db) this.memCampaigns.set(judge.id, judge);
+    }
     const existing = this.getCampaign(LIVE_CAMPAIGN_SEED.id);
     if (existing) {
       // Rules come from code; spend, status and history come from the ledger.
@@ -318,6 +354,7 @@ export class ClipPayDatabase {
       campaigns: Array.from(this.memCampaigns.values()),
       submissions: this.memSubmissions.slice(),
       proofs: this.memProofs.slice(),
+      watched: this.memWatched.slice(),
     };
   }
 
@@ -325,6 +362,7 @@ export class ClipPayDatabase {
     this.memCampaigns = new Map((state?.campaigns ?? []).map((c) => [c.id, c]));
     this.memSubmissions = (state?.submissions ?? []).slice();
     this.memProofs = (state?.proofs ?? []).slice();
+    this.memWatched = (state?.watched ?? []).slice();
     this.ensureLiveCampaign();
   }
 
@@ -334,6 +372,34 @@ export class ClipPayDatabase {
       (s) => s.videoId === videoId && s.status === "paid"
     );
     return hit?.clipperWallet ?? null;
+  }
+
+  /** The agent keeps re-reading a claimed clip and pays new views when they are worth it. */
+  watchClip(w: Omit<WatchedClip, "addedAt" | "lastCheckedAt">): void {
+    if (this.memWatched.some((x) => x.campaignId === w.campaignId && x.videoUrl === w.videoUrl)) return;
+    this.memWatched.push({ ...w, addedAt: new Date().toISOString(), lastCheckedAt: null });
+  }
+
+  /** Oldest checked first; clips stop being watched 14 days after they were added. */
+  listWatchedClips(): WatchedClip[] {
+    const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+    this.memWatched = this.memWatched.filter((w) => Date.parse(w.addedAt) > cutoff);
+    return this.memWatched
+      .slice()
+      .sort((a, b) => (a.lastCheckedAt ?? "").localeCompare(b.lastCheckedAt ?? ""));
+  }
+
+  touchWatchedClip(campaignId: string, videoUrl: string, remove = false): void {
+    if (remove) {
+      this.memWatched = this.memWatched.filter((w) => !(w.campaignId === campaignId && w.videoUrl === videoUrl));
+      return;
+    }
+    const w = this.memWatched.find((x) => x.campaignId === campaignId && x.videoUrl === videoUrl);
+    if (w) w.lastCheckedAt = new Date().toISOString();
+  }
+
+  isJudgePassUsed(pass: string): boolean {
+    return this.memSubmissions.some((s) => s.status === "paid" && s.judgePass === pass);
   }
 
   /** The one time bonus is paid once per YouTube channel per campaign. */
