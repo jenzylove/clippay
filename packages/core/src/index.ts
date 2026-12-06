@@ -9,3 +9,5 @@ export * from "./youtube.js";
 export * from "./db.js";
 export * from "./ledger.js";
 export * from "./humanTier.js";
+export * from "./paidData.js";
+export * from "./socialVideo.js";

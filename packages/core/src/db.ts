@@ -106,7 +106,8 @@ export interface ProofRecord {
     | "altana_cap_revert"
     | "altana_session_revoke"
     | "self_bot_block"
-    | "brand_funding";
+    | "brand_funding"
+    | "agent_data_purchase";
   label: string;
   txHash: string | null;
   celoscanUrl: string | null;

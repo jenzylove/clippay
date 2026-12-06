@@ -289,6 +289,8 @@ export function evaluateClipSubmission(params: {
   /** Self verified human behind the payout wallet, if any */
   humanVerified?: boolean;
   humanBonusAlreadyPaid?: boolean;
+  /** TikTok and Instagram: the code may also sit in the account bio */
+  ownerBio?: string;
   now?: number;
 }): ClipEvaluationResult {
   const {
@@ -302,6 +304,7 @@ export function evaluateClipSubmission(params: {
     channelBonusAlreadyPaid = false,
     humanVerified = false,
     humanBonusAlreadyPaid = false,
+    ownerBio = "",
     now = Date.now(),
   } = params;
   const reasons: string[] = [];
@@ -311,7 +314,9 @@ export function evaluateClipSubmission(params: {
   const fullText = `${video.title}\n${video.description}`;
   const lowerFullText = fullText.toLowerCase();
 
-  const ownershipTagPassed = video.description.toLowerCase().includes(requiredOwnershipTag);
+  const ownershipTagPassed =
+    video.description.toLowerCase().includes(requiredOwnershipTag) ||
+    ownerBio.toLowerCase().includes(requiredOwnershipTag);
   if (!ownershipTagPassed) {
     reasons.push(
       `Add your code "${requiredOwnershipTag}" to the video description. It proves the Short is yours and that this wallet should be paid.`
@@ -330,7 +335,7 @@ export function evaluateClipSubmission(params: {
     video.durationSeconds > 0 &&
     video.durationSeconds <= MAX_SHORT_DURATION_SECONDS;
   if (!isShortPassed) {
-    reasons.push("This video is longer than 3 minutes, so it is not a Short.");
+    reasons.push("This video is longer than 3 minutes. Bounties pay for short clips only.");
   }
 
   const videoPublishedMs = Date.parse(video.publishedAt);

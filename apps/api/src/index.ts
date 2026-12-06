@@ -17,6 +17,7 @@ import {
   executeAltanaScopedCalls,
   fetchLiveTextileCorridorRates,
   fetchLiveYouTubeChannel,
+  fetchLiveClip,
   getClipperHuman,
   startClipperVerification,
   fetchLiveYouTubeVideo,
@@ -478,7 +479,7 @@ app.post("/api/preview-video", async (c) => {
   }
 
   try {
-    const video = await fetchLiveYouTubeVideo(parsed.data.videoUrl);
+    const video = await fetchLiveClip(parsed.data.videoUrl);
     let evaluation = null;
 
     if (parsed.data.campaignId) {
@@ -488,7 +489,10 @@ app.post("/api/preview-video", async (c) => {
         evaluation = evaluateClipSubmission({
           video,
           campaign,
-          ...(await channelStanding(campaign.id, video.channelId)),
+          ...(video.platform === "youtube"
+            ? await channelStanding(campaign.id, video.channelId)
+            : { channel: null, channelBonusAlreadyPaid: db.hasChannelReceivedBonus(campaign.id, video.channelId) }),
+          ownerBio: video.ownerBio,
           humanVerified: hs.humanVerified,
           humanBonusAlreadyPaid: hs.humanBonusAlreadyPaid,
           clipperWallet: parsed.data.clipperWallet,
@@ -702,11 +706,23 @@ app.post("/api/claim", async (c) => {
     return c.json({ error: "Payouts are not switched on yet. Please try again later." }, 503);
   }
 
-  let video: Awaited<ReturnType<typeof fetchLiveYouTubeVideo>>;
+  let video: Awaited<ReturnType<typeof fetchLiveClip>>;
   try {
-    video = await fetchLiveYouTubeVideo(input.videoUrl);
-  } catch {
-    return c.json({ error: "We could not find that Short. Check that the link is right and the video is public." }, 400);
+    video = await fetchLiveClip(input.videoUrl);
+  } catch (err) {
+    const msg = err instanceof Error && /Paste a YouTube|could not find/.test(err.message) ? err.message : null;
+    return c.json({ error: msg ?? "We could not read that clip. Check that the link is right and the video is public." }, 400);
+  }
+  if (video.dataPayment?.txHash) {
+    db.recordProof({
+      id: `prf_${crypto.randomUUID().slice(0, 8)}`,
+      category: "agent_data_purchase",
+      label: `Agent paid $${video.dataPayment.usd} over x402 to read ${video.platform === "tiktok" ? "a TikTok" : "an Instagram Reel"} live`,
+      txHash: video.dataPayment.txHash,
+      celoscanUrl: getCeloscanTxUrl(video.dataPayment.txHash),
+      erc8021Verified: false,
+      detailsJson: JSON.stringify({ platform: video.platform, videoId: video.videoId }),
+    });
   }
 
   // A Short is paid to one wallet only: the first wallet it was paid to.
@@ -719,7 +735,10 @@ app.post("/api/claim", async (c) => {
   const evaluation = evaluateClipSubmission({
     video,
     campaign,
-    ...(await channelStanding(campaign.id, video.channelId)),
+    ...(video.platform === "youtube"
+      ? await channelStanding(campaign.id, video.channelId)
+      : { channel: null, channelBonusAlreadyPaid: db.hasChannelReceivedBonus(campaign.id, video.channelId) }),
+    ownerBio: video.ownerBio,
     humanVerified: hs.humanVerified,
     humanBonusAlreadyPaid: hs.humanBonusAlreadyPaid,
     clipperWallet: input.clipperWallet,

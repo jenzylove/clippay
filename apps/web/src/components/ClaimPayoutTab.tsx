@@ -198,7 +198,7 @@ export function ClaimPayoutTab({
     setClaimResult(null);
     const targetUrl = (urlOverride ?? videoUrl).trim();
     if (!targetUrl) {
-      setError("Paste the link to your YouTube Short first.");
+      setError("Paste the link to your Short, TikTok or Reel first.");
       return;
     }
     setPreviewLoading(true);
@@ -256,7 +256,7 @@ export function ClaimPayoutTab({
       <p className="text-[12px] font-semibold text-[#E63946]">Try it yourself in two minutes</p>
       <ol className="mt-3 grid gap-3 text-[14px] leading-relaxed text-[#374151] sm:grid-cols-4">
         <li><strong className="text-[#0D0E11]">1.</strong> Open this in MiniPay, or enter any Celo wallet. You get your code.</li>
-        <li><strong className="text-[#0D0E11]">2.</strong> In YouTube Studio, add the code and <strong>{selectedCampaign?.requiredTag ?? "@celo"}</strong> to the description of any Short on your channel.</li>
+        <li><strong className="text-[#0D0E11]">2.</strong> Add the code and <strong>{selectedCampaign?.requiredTag ?? "@celo"}</strong> to the caption of any YouTube Short, TikTok or Instagram Reel you posted. On TikTok or Instagram you can put the code in your bio instead.</li>
         <li><strong className="text-[#0D0E11]">3.</strong> Paste the Short&apos;s link and press Preview to see the live check.</li>
         <li><strong className="text-[#0D0E11]">4.</strong> Press pay. The agent swaps dollars into your currency and sends it to your wallet.</li>
       </ol>
@@ -394,12 +394,12 @@ export function ClaimPayoutTab({
         )}
 
         <div className="space-y-1.5">
-          <label className="text-[13px] font-semibold text-[#0D0E11]">YouTube Short URL</label>
+          <label className="text-[13px] font-semibold text-[#0D0E11]">Link to your Short, TikTok or Reel</label>
           <div className="flex gap-2.5">
             <input
               type="url"
               required
-              placeholder="https://www.youtube.com/shorts/..."
+              placeholder="youtube.com/shorts/…, tiktok.com/@you/video/…, or instagram.com/reel/…"
               value={videoUrl}
               onChange={(e) => setVideoUrl(e.target.value)}
               className="flex-1 rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 text-[14px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none transition focus:border-[#0D0E11]"
