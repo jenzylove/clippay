@@ -1,12 +1,12 @@
 # ClipPay
 
-**Brands post a bounty for Shorts. Clippers post a YouTube Short, paste the link, and an agent on Celo checks the live views and pays them in their own currency.**
+**Brands post a bounty for short videos. Clippers paste a YouTube Short, TikTok or Instagram Reel, and an agent on Celo reads the live views, pays for that data itself, and pays the clipper in their own currency.**
 
 - Live app: https://clippay-jet.vercel.app
 - Open bounty: https://clippay-jet.vercel.app/studio
 - Public proof page: https://clippay-jet.vercel.app/proof
 
-Built for Celo Devs × Loops House, **Agents Open for Business**, entering **Stablecoin Corridors (Textile FX)** and **Altana Agentic Wallets**.
+Built for Celo Devs × Loops House, **Agents Open for Business**, entering **Stablecoin Corridors (Textile FX)**, **Altana Agentic Wallets** and **Self Agent ID**.
 
 ---
 
@@ -18,23 +18,35 @@ Clipping campaigns pay per 1,000 views, usually in dollars through a platform, s
 
 | Do this | You will see |
 | :--- | :--- |
-| Open the [studio](https://clippay-jet.vercel.app/studio) and enter any Celo wallet (MiniPay works) | Your code, made from your wallet |
-| In YouTube Studio, add the code and `@celo` to the description of any Short on your channel | Nothing yet: only the channel owner can do this, which is the proof |
-| Paste the Short's link and press Preview | The live check: your code, Short length, your channel's age and subscribers, real views |
+| Open the [studio](https://clippay-jet.vercel.app/studio) in MiniPay (the wallet fills itself) or enter any Celo wallet | Your code, made from your wallet |
+| Add the code and `@celo` to the caption of any YouTube Short, TikTok or Reel you posted (on TikTok or Instagram the bio works too) | Nothing yet: only the account owner can do this, which is the proof |
+| Optional: press **Verify with Self** and scan your passport once in the Self app | "Verified human with Self": higher cap and the bonus on any account |
+| Paste the link and press Preview | The live check: your code, length, real views, Self status. For TikTok and Reels, the Celoscan link of the half cent the agent paid to read it |
 | Press pay | $1 swapped into cNGN, IDRX, wBRL, wARS or wCOP and sent to your wallet, with the Celoscan link |
+
+## What is new for each partner
+
+| Partner | What it does in ClipPay | Where |
+| :--- | :--- | :--- |
+| **Textile FX** | Every payout is a firm USD₮ quote swapped into cNGN, IDRX, wBRL, wARS or wCOP inside the payout transaction | `packages/core/src/textile.ts`, `apps/api/src/index.ts` (claim) |
+| **Altana** | The agent pays only through a session key with a daily cap, an allowlist and an expiry; the key that paid was revoked on chain and its next call refused | `packages/core/src/altana.ts`, `packages/core/scripts/altana-revoke-proof.ts` |
+| **Self Agent ID** | Clippers verify once, linked to their payout wallet. The bonus and the higher cap ($3 vs $1.50 a Short) are once per **human**: the agent reads the human nullifier on chain, so one person's wallets and channels share one bonus | `packages/core/src/humanTier.ts` |
+| **x402 (usebuy)** | The agent buys its own TikTok and Instagram view data per read (about half a cent each) | `packages/core/src/paidData.ts`, `packages/core/src/socialVideo.ts` |
+| **MiniPay** | Inside MiniPay the claim page reads the wallet itself | `apps/web/src/components/ClaimPayoutTab.tsx` |
 
 ## How a payout works
 
 1. **The clipper enters their Celo wallet** and gets a code made from it, for example `clippay-a8a32d43f0`.
 2. **They add the code and the campaign tag (`@celo`) to the description** of any Short on their channel, or post a new one, then paste the link.
-3. **The agent reads the Short live from the YouTube Data API** and checks:
+3. **The agent reads the clip live** (YouTube Data API for Shorts; TikTok and Instagram through usebuy, paid per read over x402) and checks:
    - the code matches the payout wallet, so nobody can claim a Short they do not own
    - it is a Short (3 minutes or less)
    - the channel's age and subscriber count, read live, for the one time bonus
    - the views have real engagement behind them
    - the description is not trying to give the agent instructions
 4. **It works out the pay:**
-   - a one time $1 bonus per channel, only for channels at least 30 days old with 25 or more subscribers, so throwaway channels cannot farm it
+   - a one time $1 bonus: once per Self verified person on any account, or, without Self, once per YouTube channel that is at least 30 days old with 25 or more subscribers
+   - a cap of $3 a clip for Self verified clippers and $1.50 for everyone else
    - a Short posted after the campaign opened earns all its views; an older Short earns only the views it gains after its first claim
    - $2 per 1,000 of those views, capped at $3 per Short and by what is left in the budget; earnings wait until they reach $1, the Textile FX minimum
 5. **It pays in one transaction:** a live 60 second Textile FX firm quote, then `approve + Textile swap + transfer to the clipper`, signed only by the Altana session key, with the ERC-8021 attribution tag.
