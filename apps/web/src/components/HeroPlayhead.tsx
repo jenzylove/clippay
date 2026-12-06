@@ -85,7 +85,7 @@ export function HeroPlayhead({ corridors }: Props) {
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-[#E6E8EE] bg-[#F8F9FB] px-3.5 py-1.5 text-[12.5px] font-medium text-[#374151]">
               <Sparkles className="h-3.5 w-3.5 text-[#E63946]" />
-              <span>Payouts for YouTube Shorts clippers, on Celo</span>
+              <span>Payouts for Shorts, TikTok and Reels clippers, on Celo</span>
             </div>
 
             <h1 className="font-display mt-6 text-[46px] font-extrabold leading-[1.03] tracking-[-0.045em] text-[#0D0E11] sm:text-[60px] lg:text-[64px]">
@@ -106,7 +106,7 @@ export function HeroPlayhead({ corridors }: Props) {
 
             <p className="mt-6 max-w-[450px] text-[17px] leading-[1.62] text-[#525866]">
               Brands post bounties for short videos. Tag any YouTube Short, TikTok or Reel you posted, paste the link, and get paid
-              in your own currency, straight to your wallet. Real views only, checked live on YouTube.
+              in your own currency, straight to your wallet. Real views only, checked live.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-4">
@@ -122,6 +122,9 @@ export function HeroPlayhead({ corridors }: Props) {
                 className="rounded-full border border-[#D8DCE4] bg-white px-6 py-3.5 text-[15px] font-semibold text-[#0D0E11] transition hover:border-[#0D0E11]"
               >
                 Post a bounty
+              </Link>
+              <Link href="/judge" className="text-[14.5px] font-semibold text-[#0D0E11] underline underline-offset-4">
+                Judging? Try it in a minute
               </Link>
             </div>
 

@@ -20,8 +20,8 @@ export function SiteFooter({ builderCode }: Props) {
               </span>
             </div>
             <p className="max-w-sm text-[14px] leading-relaxed text-[#5C6270]">
-              YouTube Shorts clipping bounties, paid in local currency on Celo
-              and clippers worldwide.
+              Clipping bounties for Shorts, TikTok and Reels, paid to clippers
+              worldwide in their own currency on Celo.
             </p>
           </div>
 

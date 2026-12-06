@@ -561,7 +561,7 @@ export function ClaimPayoutTab({
           <div className="space-y-3">
             <div className="text-[12px] font-semibold text-[#7A8191]">How it works</div>
             <h3 className="font-display text-[20px] font-bold tracking-[-0.02em] text-[#0D0E11]">
-              Real views, checked live on YouTube.
+              Real views, checked live.
             </h3>
             <p className="text-[14.5px] leading-relaxed text-[#525866]">
               Paste your Short and press <strong>Preview</strong> to see its live views and what it can earn
