@@ -1072,7 +1072,9 @@ app.post("/api/attack/prompt-injection", async (c) => {
 app.get("/api/submissions", (c) => {
   const campaignId = c.req.query("campaignId");
   // Judge passes are a demo budget, not real clippers: keep them out of the claims list
-  return c.json({ submissions: db.listSubmissions(campaignId).filter((s) => s.paidBy !== "judge") });
+  // (speed stats still count them: they are real payouts on the same path)
+  const all = db.listSubmissions(campaignId);
+  return c.json({ submissions: c.req.query("all") === "1" ? all : all.filter((s) => s.paidBy !== "judge") });
 });
 
 app.get("/api/proofs", (c) => {

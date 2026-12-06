@@ -41,7 +41,7 @@ export function ComparisonSection() {
   const [paid, setPaid] = useState<Submission[]>([]);
 
   useEffect(() => {
-    apiFetch<{ submissions: Submission[] }>("/api/submissions")
+    apiFetch<{ submissions: Submission[] }>("/api/submissions?all=1")
       .then((r) => setPaid(r.submissions.filter((s) => s.status === "paid")))
       .catch(() => undefined);
   }, []);
