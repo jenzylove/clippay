@@ -284,7 +284,7 @@ app.get("/api/health", async (c) => {
     builderCode: getBuilderCode(),
     contracts: PROTOCOL_CONTRACTS,
     erc8004: {
-      payoutAgentId: process.env.ERC8004_PAYOUT_AGENT_ID || null,
+      payoutAgentId: "10263",
       verifierAgentId: process.env.ERC8004_VERIFIER_AGENT_ID || null,
       clipperAgentId: process.env.ERC8004_CLIPPER_AGENT_ID || null,
     },
@@ -546,19 +546,6 @@ app.post("/api/verify-clip", async (c) => {
 
   if (!selfResult.valid) {
     const status = selfResult.retryAfterMs ? 429 : 403;
-    db.recordProof({
-      id: `prf_${crypto.randomUUID().slice(0, 8)}`,
-      category: "self_bot_block",
-      label: `SelfAgentVerifier blocked unauthorized request (${status})`,
-      txHash: null,
-      celoscanUrl: null,
-      erc8021Verified: false,
-      detailsJson: JSON.stringify({
-        status,
-        error: selfResult.error,
-        retryAfterMs: selfResult.retryAfterMs ?? null,
-      }),
-    });
     return c.json(
       {
         error: selfResult.error ?? "Self Agent ID verification failed",
@@ -625,7 +612,7 @@ app.post("/api/verify-clip", async (c) => {
     db.recordProof({
       id: `prf_${crypto.randomUUID().slice(0, 8)}`,
       category: "x402_settlement",
-      label: `x402 anti-spam verification fee ($${X402_CONFIG.ANTI_SPAM_FEE_USD} USDC) settled on Celo Mainnet`,
+      label: `x402 payment ($${X402_CONFIG.ANTI_SPAM_FEE_USD} USDC) settled on Celo mainnet`,
       txHash: x402Check.txHash,
       celoscanUrl: getCeloscanTxUrl(x402Check.txHash),
       erc8021Verified: attr.verified,
@@ -838,9 +825,12 @@ async function settleClip(input: SettleInput): Promise<SettleResult> {
       calls: buildTextilePayoutBatchCalls({ quote, clipperWalletAddress: input.clipperWallet as Address }),
     });
   } catch {
-    db.dropSubmission(submissionId);
-    db.updateCampaignSpent(campaign.id, -evaluation.payoutUsdt);
-    return { status: 503, body: { error: "The payout did not go through. Nothing was sent. Please try again in a minute." } };
+    // The transaction may or may not have gone out. Keep the receipt pending so this clip or pass can never be
+    // paid twice; the team checks the chain and settles it by hand.
+    return {
+      status: 503,
+      body: { error: "We could not confirm this payout yet. Do not claim again: we will check the chain and finish it." },
+    };
   }
   const paidSubmission = db.finalizeSubmission(submissionId, {
     status: "paid",
@@ -926,7 +916,7 @@ app.get("/api/cron/watch", async (c) => {
   if (!secret || given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
     return c.json({ error: "Not allowed" }, 401);
   }
-  const due = db.listWatchedClips().slice(0, 15);
+  const due = db.listWatchedClips().slice(0, 4);
   const results: Array<{ videoUrl: string; status: number; paid?: number }> = [];
   for (const w of due) {
     const r = await settleClip({ ...w, source: "watch" }).catch(() => ({ status: 503 as const, body: {} }));

@@ -61,9 +61,10 @@ async function acquireLock(owner: string): Promise<void> {
       });
       return;
     } catch {
-      const held = await readJson<{ expiresAt?: number }>(LOCK_PATH).catch(() => null);
+      const held = await readJson<{ owner?: string; expiresAt?: number }>(LOCK_PATH).catch(() => null);
       if (held && typeof held.expiresAt === "number" && held.expiresAt < Date.now()) {
-        await del(LOCK_PATH).catch(() => undefined);
+        const again = await readJson<{ owner?: string }>(LOCK_PATH).catch(() => null);
+        if (again?.owner === held.owner) await del(LOCK_PATH).catch(() => undefined);
         continue;
       }
       await sleep(400);
@@ -114,7 +115,11 @@ export async function withLedgerWrite<T>(db: ClipPayDatabase, fn: () => Promise<
 
 export async function withLedgerRead<T>(db: ClipPayDatabase, fn: () => Promise<T>): Promise<T> {
   if (!durableLedgerEnabled() || insideWrite.getStore()) return fn();
-  // Never reload the shared ledger under a payout that is still running in this instance
-  if (writesInFlight === 0) await pullLedger(db);
+  // Never reload the shared ledger under a payout that is still running in this instance,
+  // including one that started while this read was in flight
+  if (writesInFlight === 0) {
+    const state = await readJson<LedgerState>(STATE_PATH);
+    if (writesInFlight === 0) db.importState(state);
+  }
   return fn();
 }

@@ -44,7 +44,8 @@ export async function fetchLiveClip(url: string): Promise<LiveClip> {
   const key = (() => {
     try {
       const u = new URL(url.trim());
-      return `${u.hostname.replace(/^www\.|^m\./, "")}${u.pathname.replace(/\/$/, "")}`.toLowerCase();
+      const v = u.searchParams.get("v");
+      return `${u.hostname.replace(/^www\.|^m\./, "").toLowerCase()}${u.pathname.replace(/\/$/, "")}${v ? `?v=${v}` : ""}`;
     } catch {
       return url.trim();
     }

@@ -16,8 +16,8 @@ is paid to keeps it. Views are paid once: each claim pays only views gained sinc
 **The bonus.** The one time bonus is once per human, by Self nullifier, across all of that person's wallets and channels.
 
 **The payout amount.** It is computed by plain code from the live view count. No model reads the caption. A caption
-that tries to give the agent orders is refused and paid nothing. Clips with many views and almost no likes or comments
-are refused.
+that tries to give the agent orders is refused and paid nothing. Clips with many views and almost no likes
+are refused; comments alone do not count.
 
 **The ledger.** Every write holds a store wide lock, so two payouts cannot spend the same budget. The receipt is saved
 even if the request fails after the money moved.
@@ -44,6 +44,9 @@ reproduce it and what it could cost. You will get a reply within three days. If 
 credited, if you want to be.
 
 ## Known limit
+
+If the server itself were broken into, that owner key would expose the whole wallet, not just the daily limit.
+That is why the wallet holds only the bounty budget.
 
 One honest limit today: Textile asks the paying wallet to sign "I control this wallet" before each firm quote, so the
 server keeps that wallet's owner key for that one signature. It never signs a transfer: every payout goes through the

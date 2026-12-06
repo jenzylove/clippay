@@ -348,6 +348,8 @@ export class ClipPayDatabase {
       minChannelAgeDays: LIVE_CAMPAIGN_SEED.minChannelAgeDays,
       minChannelSubscribers: LIVE_CAMPAIGN_SEED.minChannelSubscribers,
       unverifiedMaxPerClipUsdt: LIVE_CAMPAIGN_SEED.unverifiedMaxPerClipUsdt,
+      requireSelfVerified: LIVE_CAMPAIGN_SEED.requireSelfVerified,
+      humanDailyCapUsdt: LIVE_CAMPAIGN_SEED.humanDailyCapUsdt,
       altanaWalletAddress:
         process.env.ALTANA_WALLET_ADDRESS?.trim() || "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da",
       altanaSessionId: "env_session",
