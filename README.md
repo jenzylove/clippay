@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://clippay-jet.vercel.app"><img src="https://img.shields.io/badge/live-clippay--jet.vercel.app-1C34FF" alt="Live app"></a>
+  <a href="https://youtu.be/aJPxPSh4AxI"><img src="https://img.shields.io/badge/demo-watch%203%20min-FF0000" alt="Demo video"></a>
   <a href="https://clippay-jet.vercel.app/judge"><img src="https://img.shields.io/badge/try%20it-as%20a%20judge-FF6FB5" alt="Try it as a judge"></a>
   <a href="https://clippay-jet.vercel.app/proof"><img src="https://img.shields.io/badge/proof-every%20payout%20on%20chain-111111" alt="Proof page"></a>
   <a href="https://loops.house"><img src="https://img.shields.io/badge/built%20for-Celo%20Agents%20Open%20for%20Business-FCFF52" alt="Built for Celo Agents Open for Business"></a>
@@ -23,7 +24,9 @@
 
 A clipper in Lagos cuts a Short for a brand, it takes off, and then they wait weeks for a dollar payout that
 lands on a platform they still have to cash out of and convert. ClipPay pays that clipper on Celo, in cNGN, IDRX,
-wBRL or wARS, minutes after the views are real.
+wBRL or wARS, seconds after the views are real.
+
+**Watch the 3 minute demo:** [youtu.be/aJPxPSh4AxI](https://youtu.be/aJPxPSh4AxI), a real payout on Celo mainnet on camera.
 
 A brand posts a bounty: make short clips that mention us, paid per 1,000 views. A clipper posts a YouTube Short, TikTok
 or Instagram Reel and pastes the link. An agent reads the live views, checks the clip is really theirs and really about
