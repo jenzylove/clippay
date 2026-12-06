@@ -564,7 +564,7 @@ export function ClaimPayoutTab({
               Real views, checked live.
             </h3>
             <p className="text-[14.5px] leading-relaxed text-[#4A4F78]">
-              Paste your Short and press <strong>Preview</strong> to see its live views and what it can earn
+              Paste your clip and press <strong>Preview</strong> to see its live views and what it can earn
               before anything is paid. Earnings go out once a Short has earned $1.
             </p>
           </div>

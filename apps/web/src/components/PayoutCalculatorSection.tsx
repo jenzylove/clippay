@@ -74,7 +74,7 @@ export function PayoutCalculatorSection({ corridors }: Props) {
             <div className="space-y-3">
               <div className="flex items-baseline justify-between">
                 <label className="text-[14px] font-semibold text-[#0D0F2E]">
-                  YouTube Short views
+                  Views on your clip
                 </label>
                 <span className="font-display text-[22px] font-black text-[#0D0F2E]">
                   {views.toLocaleString()} views

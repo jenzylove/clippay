@@ -34,7 +34,7 @@ interface PreviewResp {
 const FAQS = [
   {
     q: "How do I start earning as a clipper?",
-    a: "Enter your Celo wallet to get your code, add the code and the campaign tag to the description of any Short on your channel, then paste the link. Established channels get a one time $1, and every Short then earns from its new views.",
+    a: "Enter your Celo wallet to get your code, add the code and the brand tag to the caption of your Short, TikTok or Reel, then paste the link. People verified with Self, and established channels, get a one time $1 bonus, and every clip then earns from its new views.",
   },
   {
     q: "How do brands or YouTubers request clips?",
@@ -98,8 +98,8 @@ export function LandingSections({ campaigns }: Props) {
               Built for both sides of every viral clip.
             </h2>
             <p className="mt-3 text-[16.5px] text-[#4A4F78]">
-              Whether you cut Shorts from your phone or run a YouTube channel looking for 100x
-              reach, ClipPay handles verification and payouts automatically.
+              Clippers get paid for real views in their own money. Brands only pay for clips that mention them, from a
+              wallet ClipPay never touches.
             </p>
           </div>
 
@@ -222,7 +222,7 @@ export function LandingSections({ campaigns }: Props) {
             <AnimatedStep
               index="01"
               title="Pick an open bounty and post your Short"
-              summary="Get your code from your wallet and add it to any Short on your channel, or post a new one."
+              summary="Get your code from your wallet and add it to the caption of a Short, TikTok or Reel you posted."
               open={openStep === 0}
               onToggle={() => setOpenStep(openStep === 0 ? -1 : 0)}
             >
@@ -265,7 +265,7 @@ export function LandingSections({ campaigns }: Props) {
             <AnimatedStep
               index="02"
               title="Paste your link and the agent checks it live"
-              summary="ClipPay reads the live views on YouTube, checks your code matches your wallet, and pays new views only."
+              summary="The agent reads the live views on YouTube, TikTok or Instagram, checks your code matches your wallet, and pays new views only."
               open={openStep === 1}
               onToggle={() => setOpenStep(openStep === 1 ? -1 : 1)}
             >
