@@ -59,6 +59,7 @@ export interface CampaignRecord {
   minChannelSubscribers?: number;
   /** Outside brand funding: the wallet the brand pays from, and the deposit that made it live */
   funderWallet?: string;
+  fundingAmountAtomic?: string;
   fundingFromBlock?: string;
   fundingTxHash?: string;
 }
@@ -478,11 +479,12 @@ export class ClipPayDatabase {
   }
 
   /** Brands that fund their own bounty: mark it live once their deposit is seen on chain. */
-  markCampaignFunded(id: string, fundingTxHash: string): void {
+  markCampaignFunded(id: string, fundingTxHash: string, funderWallet: string | null = null): void {
     const c = this.memCampaigns.get(id);
     if (c) {
       c.sessionStatus = "active";
       c.fundingTxHash = fundingTxHash;
+      if (funderWallet) c.funderWallet = funderWallet;
     }
   }
 

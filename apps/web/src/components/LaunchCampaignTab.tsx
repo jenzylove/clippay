@@ -14,6 +14,7 @@ interface FundingRequest {
   campaign: Campaign;
   payTo: string;
   amountUsdt: number;
+  exactAmountUsdt: string;
 }
 
 const RATE_CHOICES = [1, 2, 3, 5];
@@ -22,8 +23,6 @@ const BUDGET_CHOICES = [10, 25, 50, 100];
 const DAY_CHOICES = [7, 14, 30] as const;
 const PENDING_KEY = "clippay_pending_bounty";
 const DAILY_AGENT_CAP = 10;
-
-const shortAddr = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
   const [brandName, setBrandName] = useState("");
@@ -34,7 +33,6 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
   const [clipCap, setClipCap] = useState(5);
   const [budget, setBudget] = useState(25);
   const [days, setDays] = useState<(typeof DAY_CHOICES)[number]>(14);
-  const [funderWallet, setFunderWallet] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +49,6 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
     }
   }, []);
 
-  const walletValid = /^0x[a-fA-F0-9]{40}$/.test(funderWallet.trim());
   const summary = useMemo(() => {
     const views = Math.floor((budget / rate) * 1000);
     const fullShorts = Math.max(1, Math.floor(budget / clipCap));
@@ -79,7 +76,6 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
           maxPerClipUsdt: clipCap,
           totalBudgetUsdt: budget,
           expiryDays: days,
-          funderWallet: funderWallet.trim(),
         }),
       });
       setRequest(res);
@@ -147,32 +143,21 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
             format={(v) => `${v} days`}
           />
 
-          <div className="space-y-1.5">
-            <label className="text-[13.5px] font-semibold text-[#0D0E11]">The Celo wallet you will pay from</label>
-            <input
-              value={funderWallet}
-              onChange={(e) => setFunderWallet(e.target.value)}
-              placeholder="0x…"
-              className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 font-mono text-[14px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none transition focus:border-[#0D0E11]"
-            />
-            <p className="text-[12.5px] text-[#6B7280]">
-              MiniPay or any Celo wallet holding USD₮. The agent turns your bounty on when it sees your payment
-              arrive from this wallet.
-            </p>
-          </div>
-
           {error && (
             <div className="border-l-2 border-[#E63946] bg-[#FEF2F2] px-4 py-3 text-[13.5px] text-[#991B1B]">{error}</div>
           )}
 
           <button
             type="submit"
-            disabled={submitting || !walletValid || !brandName.trim() || !title.trim() || !link.trim() || !tag.trim()}
+            disabled={submitting || !brandName.trim() || !title.trim() || !link.trim() || !tag.trim()}
             className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0D0E11] px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-[#E63946] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-            {submitting ? "Setting it up…" : `Continue to fund $${budget}`}
+            {submitting ? "Setting it up…" : `Continue to payment`}
           </button>
+          <p className="text-center text-[12.5px] text-[#6B7280]">
+            Next, you send ${budget} in USD₮ from MiniPay or any Celo wallet. Your bounty goes live the moment it arrives.
+          </p>
         </form>
 
         <aside className="lg:col-span-5">
@@ -299,16 +284,24 @@ function FundingStep({
       <div>
         <p className="text-[12px] font-semibold text-[#E63946]">Last step</p>
         <h2 className="mt-1 font-display text-[26px] font-bold tracking-[-0.03em] text-[#0D0E11]">
-          Send ${request.amountUsdt} USD₮ to start your bounty
+          Send ${request.amountUsdt} to start your bounty
         </h2>
         <p className="mt-2 text-[15px] leading-relaxed text-[#525866]">
-          Pay from <span className="font-mono">{shortAddr(request.campaign.funderWallet ?? "")}</span>, the wallet you gave us,
-          on the Celo network. As soon as it arrives, &ldquo;{request.campaign.title}&rdquo; goes live.
+          Open MiniPay or any Celo wallet and send USD₮ on the Celo network. As soon as it arrives,
+          &ldquo;{request.campaign.title}&rdquo; goes live.
         </p>
       </div>
 
       <div className="space-y-2">
-        <p className="text-[13px] font-semibold text-[#0D0E11]">Send to the ClipPay bounty wallet</p>
+        <p className="text-[13px] font-semibold text-[#0D0E11]">1. Send exactly this amount</p>
+        <CopyLine value={request.exactAmountUsdt} />
+        <p className="text-[12.5px] text-[#6B7280]">
+          The few extra hundredths of a cent are how we know this payment is yours. Please send this exact amount.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-[13px] font-semibold text-[#0D0E11]">2. To the ClipPay bounty wallet</p>
         <div className="flex items-center gap-3 rounded-xl border border-[#D8DCE4] bg-white px-4 py-3">
           <Wallet className="h-4 w-4 shrink-0 text-[#525866]" />
           <span className="min-w-0 flex-1 break-all font-mono text-[13.5px] text-[#0D0E11]">{request.payTo}</span>
@@ -322,7 +315,7 @@ function FundingStep({
           </button>
         </div>
         <p className="text-[12.5px] text-[#6B7280]">
-          Send USD₮ only, at least ${request.amountUsdt}. We keep checking every 20 seconds.
+          USD₮ on Celo only. You can leave this page open: we check for your payment every 20 seconds.
         </p>
       </div>
 

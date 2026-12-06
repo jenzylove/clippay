@@ -450,8 +450,21 @@ const bountyRequestSchema = z.object({
   maxPerClipUsdt: z.number().min(1).max(50),
   totalBudgetUsdt: z.number().min(5).max(1000),
   expiryDays: z.union([z.literal(7), z.literal(14), z.literal(30)]),
-  funderWallet: z.string().regex(/^0x[a-fA-F0-9]{40}$/),
 });
+
+/**
+ * Each bounty gets its own exact amount (the budget plus a few hundredths of a cent), so the agent can
+ * tell which payment is which without asking the brand for a wallet address first.
+ */
+function uniqueFundingAmountAtomic(budgetUsdt: number, taken: Set<string>): bigint {
+  const base = BigInt(Math.round(budgetUsdt * 1_000_000));
+  for (let i = 0; i < 50; i++) {
+    const extra = BigInt(100 + Math.floor(Math.random() * 9_800)); // 0.0001 to 0.0099 USD₮
+    const amount = base + extra;
+    if (!taken.has(amount.toString())) return amount;
+  }
+  throw new Error("Could not pick a unique amount");
+}
 
 const USDT_TRANSFER_EVENT = {
   type: "event",
@@ -482,6 +495,8 @@ app.post("/api/bounty-requests", async (c) => {
   }
 
   const startBlock = await createCeloPublicClient().getBlockNumber();
+  const taken = new Set(pending.map((x) => x.fundingAmountAtomic ?? ""));
+  const amountAtomic = uniqueFundingAmountAtomic(input.totalBudgetUsdt, taken);
   const tag = input.requiredTag.startsWith("@") || input.requiredTag.startsWith("#")
     ? input.requiredTag
     : `@${input.requiredTag}`;
@@ -499,7 +514,7 @@ app.post("/api/bounty-requests", async (c) => {
     expiryUnix: Math.floor(Date.now() / 1000) + input.expiryDays * 86400,
     allowPreExistingVideo: true,
     postBonusUsdt: 0,
-    funderWallet: input.funderWallet,
+    fundingAmountAtomic: amountAtomic.toString(),
     fundingFromBlock: startBlock.toString(),
   });
   db.setCampaignSessionStatus(campaign.id, "awaiting_funds");
@@ -509,6 +524,7 @@ app.post("/api/bounty-requests", async (c) => {
       campaign: db.getCampaign(campaign.id),
       payTo: vault,
       amountUsdt: input.totalBudgetUsdt,
+      exactAmountUsdt: (Number(amountAtomic) / 1_000_000).toFixed(6),
       token: CELO_TOKENS.USDT.address,
     },
     201
@@ -519,33 +535,37 @@ app.post("/api/bounty-requests/:id/check", async (c) => {
   const campaign = db.getCampaign(c.req.param("id"));
   if (!campaign) return c.json({ error: "We could not find that bounty." }, 404);
   if (campaign.sessionStatus === "active") return c.json({ funded: true, campaign });
-  if (campaign.sessionStatus !== "awaiting_funds" || !campaign.funderWallet || !campaign.fundingFromBlock) {
+  if (campaign.sessionStatus !== "awaiting_funds" || !campaign.fundingAmountAtomic || !campaign.fundingFromBlock) {
     return c.json({ funded: false, campaign });
   }
 
   const client = createCeloPublicClient();
   const latest = await client.getBlockNumber();
   const start = BigInt(campaign.fundingFromBlock);
-  const need = BigInt(Math.round(campaign.totalBudgetUsdt * 1_000_000));
+  const need = BigInt(campaign.fundingAmountAtomic);
   const STEP = 5_000n;
   let found: string | null = null;
+  let funder: string | null = null;
   for (let to = latest; to >= start && !found; to -= STEP) {
     const from = to - STEP + 1n > start ? to - STEP + 1n : start;
     const logs = await client.getLogs({
       address: CELO_TOKENS.USDT.address,
       event: USDT_TRANSFER_EVENT,
-      args: { from: campaign.funderWallet as Address, to: campaign.altanaWalletAddress as Address },
+      args: { to: campaign.altanaWalletAddress as Address },
       fromBlock: from,
       toBlock: to,
     });
-    const hit = logs.find((l) => (l.args.value ?? 0n) >= need);
-    if (hit?.transactionHash) found = hit.transactionHash;
+    const hit = logs.find((l) => (l.args.value ?? 0n) === need);
+    if (hit?.transactionHash) {
+      found = hit.transactionHash;
+      funder = hit.args.from ?? null;
+    }
     if (from === start) break;
   }
 
   if (!found) return c.json({ funded: false, campaign });
 
-  db.markCampaignFunded(campaign.id, found);
+  db.markCampaignFunded(campaign.id, found, funder);
   db.recordProof({
     id: `prf_${crypto.randomUUID().slice(0, 8)}`,
     category: "brand_funding",
@@ -553,7 +573,7 @@ app.post("/api/bounty-requests/:id/check", async (c) => {
     txHash: found,
     celoscanUrl: getCeloscanTxUrl(found),
     erc8021Verified: false,
-    detailsJson: JSON.stringify({ campaignId: campaign.id, funder: campaign.funderWallet }),
+    detailsJson: JSON.stringify({ campaignId: campaign.id, funder }),
   });
   return c.json({ funded: true, campaign: db.getCampaign(campaign.id), fundingTxHash: found });
 });
