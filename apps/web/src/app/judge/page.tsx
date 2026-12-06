@@ -174,11 +174,18 @@ export default function JudgePage() {
             </ul>
           )}
 
-          {!termsSet && (
+          {termsSet ? (
+            <button type="button" onClick={() => { setTermsSet(false); setResult(null); setCheat(null); }} className="mt-4 text-[13.5px] font-semibold underline">
+              Change the terms
+            </button>
+          ) : (
             <button
               type="button"
               disabled={brandName.trim().length < 2 || word.length < 2}
-              onClick={() => setTermsSet(true)}
+              onClick={() => {
+                setTermsSet(true);
+                setTimeout(() => document.getElementById("clipper")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+              }}
               className="mt-5 w-full rounded-full bg-[#0D0E11] px-6 py-3.5 text-[15px] font-semibold text-white disabled:opacity-40"
             >
               Post this bounty
@@ -188,7 +195,7 @@ export default function JudgePage() {
 
         {/* 2. Clipper */}
         {termsSet && (
-          <section className="mt-6 rounded-2xl border border-[#E6E8EE] p-5 sm:p-6">
+          <section id="clipper" className="mt-6 scroll-mt-24 rounded-2xl border border-[#E6E8EE] p-5 sm:p-6">
             <Eyebrow n="2" text="You are the clipper" />
             <p className="mt-2 text-[14px] text-[#525866]">
               Bring a Short, TikTok or Reel that mentions <b>{word}</b>. Your pass only skips one step: proving you posted the clip
@@ -332,7 +339,7 @@ export default function JudgePage() {
             {cheat && (
               <p className={`mt-3 text-[14.5px] font-semibold ${cheat.refused ? "text-[#15803D]" : "text-[#991B1B]"}`}>
                 {cheat.refused
-                  ? `Refused. "${cheat.clip?.title ?? "That clip"}" has ${cheat.clip?.viewCount?.toLocaleString() ?? "lots of"} views but never mentions ${word}, so ${brandName}'s money stays put.`
+                  ? `Refused. ${cheat.clip?.title ? `The clip ${cheat.clip.title.replace(/"/g, "")}` : "That clip"} has ${cheat.clip?.viewCount?.toLocaleString() ?? "lots of"} views but never mentions ${word}, so ${brandName}'s money stays put.`
                   : `That clip happens to mention ${word}, so it would count. Try a rarer brand word.`}
               </p>
             )}
