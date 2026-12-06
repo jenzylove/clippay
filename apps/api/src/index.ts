@@ -17,6 +17,8 @@ import {
   executeAltanaScopedCalls,
   fetchLiveTextileCorridorRates,
   fetchLiveYouTubeChannel,
+  getClipperHuman,
+  startClipperVerification,
   fetchLiveYouTubeVideo,
   getBuilderCode,
   getCeloscanTxUrl,
@@ -151,6 +153,16 @@ if (durableLedgerEnabled()) db.ensureLiveCampaign();
 async function channelStanding(campaignId: string, channelId: string) {
   const channel = await fetchLiveYouTubeChannel(channelId).catch(() => null);
   return { channel, channelBonusAlreadyPaid: db.hasChannelReceivedBonus(campaignId, channelId) };
+}
+
+/** Self standing of the person behind a payout wallet; a lookup failure means unverified, never a crash. */
+async function humanStanding(campaignId: string, wallet: string) {
+  const human = await getClipperHuman(wallet).catch(() => ({ verified: false, agentId: null, humanNullifier: null }));
+  return {
+    human,
+    humanVerified: human.verified,
+    humanBonusAlreadyPaid: human.humanNullifier ? db.hasHumanReceivedBonus(campaignId, human.humanNullifier) : false,
+  };
 }
 
 // Brand only routes sign mainnet transactions with the brand admin key, so they need the brand's token.
@@ -436,6 +448,27 @@ app.post("/api/campaigns/:id/revoke", async (c) => {
 });
 
 // -----------------------------------------------------------------------------
+// Self Agent ID tier: verify once, earn more, bonus once per person
+// -----------------------------------------------------------------------------
+app.get("/api/self/status", async (c) => {
+  const wallet = c.req.query("wallet") ?? "";
+  if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) return c.json({ error: "Enter a valid Celo wallet address." }, 400);
+  const human = await getClipperHuman(wallet).catch(() => ({ verified: false, agentId: null, humanNullifier: null }));
+  return c.json({ verified: human.verified, agentId: human.agentId });
+});
+
+app.post("/api/self/start", async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { wallet?: string } | null;
+  const wallet = body?.wallet ?? "";
+  if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) return c.json({ error: "Enter a valid Celo wallet address." }, 400);
+  try {
+    return c.json(await startClipperVerification(wallet));
+  } catch {
+    return c.json({ error: "Self verification could not start right now. Please try again in a minute." }, 503);
+  }
+});
+
+// -----------------------------------------------------------------------------
 // POST /api/preview-video — Live YouTube Data API v3 Preview (Read-Only)
 // -----------------------------------------------------------------------------
 app.post("/api/preview-video", async (c) => {
@@ -451,10 +484,13 @@ app.post("/api/preview-video", async (c) => {
     if (parsed.data.campaignId) {
       const campaign = db.getCampaign(parsed.data.campaignId);
       if (campaign && parsed.data.clipperWallet) {
+        const hs = await humanStanding(campaign.id, parsed.data.clipperWallet);
         evaluation = evaluateClipSubmission({
           video,
           campaign,
           ...(await channelStanding(campaign.id, video.channelId)),
+          humanVerified: hs.humanVerified,
+          humanBonusAlreadyPaid: hs.humanBonusAlreadyPaid,
           clipperWallet: parsed.data.clipperWallet,
           previouslyPaidViews: db.getPreviouslyPaidViews(campaign.id, video.videoId),
           previouslyPaidUsdt: db.getPreviouslyPaidUsdt(campaign.id, video.videoId),
@@ -679,10 +715,13 @@ app.post("/api/claim", async (c) => {
     return c.json({ error: "This Short is already being paid to another wallet.", code: "VIDEO_OWNED_BY_OTHER_WALLET" }, 409);
   }
 
+  const hs = await humanStanding(campaign.id, input.clipperWallet);
   const evaluation = evaluateClipSubmission({
     video,
     campaign,
     ...(await channelStanding(campaign.id, video.channelId)),
+    humanVerified: hs.humanVerified,
+    humanBonusAlreadyPaid: hs.humanBonusAlreadyPaid,
     clipperWallet: input.clipperWallet,
     previouslyPaidViews: db.getPreviouslyPaidViews(campaign.id, video.videoId),
     previouslyPaidUsdt: db.getPreviouslyPaidUsdt(campaign.id, video.videoId),
@@ -732,6 +771,7 @@ app.post("/api/claim", async (c) => {
     payoutLocalFormatted: `${quote.buyAmountFormatted} ${input.payoutCurrency}`,
     channelId: video.channelId,
     bonusUsdt: evaluation.metrics.postBonusUsdt,
+    humanNullifier: hs.human.humanNullifier ?? undefined,
     status: "paid",
     rejectionReason: null,
     x402FeeWaived: false,

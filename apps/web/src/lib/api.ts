@@ -61,6 +61,7 @@ export interface Campaign {
   postBonusUsdt?: number;
   minChannelAgeDays?: number;
   minChannelSubscribers?: number;
+  unverifiedMaxPerClipUsdt?: number;
   funderWallet?: string;
   fundingTxHash?: string;
 }

@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import {
+  ClipPayDatabase,
+  evaluateClipSubmission,
+  ownershipCodeForWallet,
+  type ClipCampaignRules,
+  type YouTubeVideoMetrics,
+} from "../src/index.js";
+
+const WALLET_A = "0x1111111111111111111111111111111111111111";
+const WALLET_B = "0x2222222222222222222222222222222222222222";
+const NOW = Date.parse("2026-12-06T12:00:00.000Z");
+
+const CAMP: ClipCampaignRules = {
+  id: "camp_clippay_launch",
+  title: "t",
+  requiredTag: "@celo",
+  ratePer1kUsdt: 2,
+  maxPerClipUsdt: 3,
+  unverifiedMaxPerClipUsdt: 1.5,
+  totalBudgetUsdt: 10,
+  spentUsdt: 0,
+  postBonusUsdt: 1,
+  minChannelAgeDays: 30,
+  minChannelSubscribers: 25,
+  createdAt: "2026-12-05T23:00:00.000Z",
+};
+const YOUNG_CHANNEL = { channelId: "UC_young", title: "Young", publishedAt: "2026-12-01T00:00:00.000Z", subscriberCount: 4 };
+
+function shortFor(wallet: string, overrides: Partial<YouTubeVideoMetrics> = {}): YouTubeVideoMetrics {
+  return {
+    videoId: "abcdefghijk",
+    url: "https://www.youtube.com/shorts/abcdefghijk",
+    title: "Paid in naira @celo",
+    description: `${ownershipCodeForWallet(wallet)} @celo`,
+    channelId: "UC_young",
+    channelTitle: "Young",
+    publishedAt: "2026-12-06T01:00:00.000Z",
+    thumbnailUrl: "",
+    viewCount: 5_000,
+    likeCount: 300,
+    commentCount: 20,
+    durationSeconds: 40,
+    ...overrides,
+  };
+}
+
+describe("Self Agent ID tier", () => {
+  it("lets a verified person on a brand new channel get the bonus and the full cap", () => {
+    const res = evaluateClipSubmission({
+      video: shortFor(WALLET_A), campaign: CAMP, clipperWallet: WALLET_A, previouslyPaidViews: 0,
+      allowPreExistingVideo: true, channel: YOUNG_CHANNEL, humanVerified: true, now: NOW,
+    });
+    expect(res.metrics.postBonusUsdt).toBe(1);
+    expect(res.payoutUsdt).toBe(3);
+  });
+
+  it("caps an unverified clipper lower and gives no bonus on a young channel", () => {
+    const res = evaluateClipSubmission({
+      video: shortFor(WALLET_A), campaign: CAMP, clipperWallet: WALLET_A, previouslyPaidViews: 0,
+      allowPreExistingVideo: true, channel: YOUNG_CHANNEL, humanVerified: false, now: NOW,
+    });
+    expect(res.metrics.postBonusUsdt).toBe(0);
+    expect(res.payoutUsdt).toBe(1.5);
+  });
+
+  it("gives one person's second wallet no second bonus", () => {
+    const res = evaluateClipSubmission({
+      video: shortFor(WALLET_B, { videoId: "zzzzzzzzzzz", viewCount: 100, likeCount: 10 }), campaign: CAMP,
+      clipperWallet: WALLET_B, previouslyPaidViews: 0, allowPreExistingVideo: true, channel: YOUNG_CHANNEL,
+      humanVerified: true, humanBonusAlreadyPaid: true, now: NOW,
+    });
+    expect(res.metrics.postBonusUsdt).toBe(0);
+    expect(res.approved).toBe(false);
+  });
+
+  it("remembers the bonus by human, not by wallet", () => {
+    const db = new ClipPayDatabase(undefined, { memoryOnly: true });
+    db.importState(null);
+    db.recordSubmission({
+      id: "s1", campaignId: CAMP.id, videoId: "v1", videoUrl: "", videoTitle: "", channelTitle: "", thumbnailUrl: "",
+      clipperAgentId: "c", clipperHumanNullifier: "", clipperWallet: WALLET_A, payoutCurrency: "cNGN", verifiedViews: 1,
+      paidDeltaViews: 1, payoutUsdt: 1, payoutLocalFormatted: "", status: "paid", rejectionReason: null, x402FeeWaived: false,
+      x402TxHash: null, textileTxHash: "0x1", erc8004TxHash: null, erc8021Verified: true, channelId: "UC_x", bonusUsdt: 1,
+      humanNullifier: "42",
+    });
+    expect(db.hasHumanReceivedBonus(CAMP.id, "42")).toBe(true);
+    expect(db.hasHumanReceivedBonus(CAMP.id, "43")).toBe(false);
+  });
+});

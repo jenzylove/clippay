@@ -47,6 +47,7 @@ interface PreviewResult {
       engagementSanityPassed: boolean;
       promptInjectionDetected: boolean;
       channelEstablished?: boolean;
+      humanVerified?: boolean;
     };
     metrics: {
       totalViews: number;
@@ -105,6 +106,61 @@ export function ClaimPayoutTab({
   const [copied, setCopied] = useState(false);
 
   const walletValid = /^0x[a-fA-F0-9]{40}$/.test(clipperWallet.trim());
+  const [inMiniPay, setInMiniPay] = useState(false);
+  const [selfVerified, setSelfVerified] = useState<boolean | null>(null);
+  const [selfLink, setSelfLink] = useState<{ deepLink: string; scanUrl: string } | null>(null);
+  const [selfStarting, setSelfStarting] = useState(false);
+
+  // Inside MiniPay the wallet is already known: read it, no pasting
+  useEffect(() => {
+    const eth = (window as unknown as { ethereum?: { isMiniPay?: boolean; request: (a: { method: string }) => Promise<string[]> } }).ethereum;
+    if (!eth?.isMiniPay) return;
+    setInMiniPay(true);
+    eth
+      .request({ method: "eth_requestAccounts" })
+      .then((accounts) => {
+        if (accounts?.[0]) setClipperWallet(accounts[0]);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  // Self status of the wallet; keeps checking while a verification is open
+  useEffect(() => {
+    if (!walletValid) {
+      setSelfVerified(null);
+      return;
+    }
+    let cancelled = false;
+    const check = () =>
+      apiFetch<{ verified: boolean }>(`/api/self/status?wallet=${encodeURIComponent(clipperWallet.trim())}`)
+        .then((r) => {
+          if (cancelled) return;
+          setSelfVerified(r.verified);
+          if (r.verified) setSelfLink(null);
+        })
+        .catch(() => undefined);
+    void check();
+    const t = selfLink ? setInterval(check, 5000) : null;
+    return () => {
+      cancelled = true;
+      if (t) clearInterval(t);
+    };
+  }, [clipperWallet, walletValid, selfLink]);
+
+  async function startSelf() {
+    setSelfStarting(true);
+    try {
+      const r = await apiFetch<{ deepLink: string; scanUrl: string }>("/api/self/start", {
+        method: "POST",
+        body: JSON.stringify({ wallet: clipperWallet.trim() }),
+      });
+      setSelfLink(r);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Self verification could not start. Please try again.");
+    } finally {
+      setSelfStarting(false);
+    }
+  }
 
   useEffect(() => {
     setCopied(false);
@@ -199,7 +255,7 @@ export function ClaimPayoutTab({
     <div className="mb-10 rounded-2xl border border-[#E6E8EE] bg-[#F8F9FB] px-5 py-5 sm:px-6">
       <p className="text-[12px] font-semibold text-[#E63946]">Try it yourself in two minutes</p>
       <ol className="mt-3 grid gap-3 text-[14px] leading-relaxed text-[#374151] sm:grid-cols-4">
-        <li><strong className="text-[#0D0E11]">1.</strong> Enter any Celo wallet, MiniPay works. You get your code.</li>
+        <li><strong className="text-[#0D0E11]">1.</strong> Open this in MiniPay, or enter any Celo wallet. You get your code.</li>
         <li><strong className="text-[#0D0E11]">2.</strong> In YouTube Studio, add the code and <strong>{selectedCampaign?.requiredTag ?? "@celo"}</strong> to the description of any Short on your channel.</li>
         <li><strong className="text-[#0D0E11]">3.</strong> Paste the Short&apos;s link and press Preview to see the live check.</li>
         <li><strong className="text-[#0D0E11]">4.</strong> Press pay. The agent swaps dollars into your currency and sends it to your wallet.</li>
@@ -258,18 +314,62 @@ export function ClaimPayoutTab({
 
           <div className="space-y-1.5">
             <label className="text-[13px] font-semibold text-[#0D0E11]">
-              Celo wallet (MiniPay / EVM)
+              {inMiniPay ? "Paying to your MiniPay wallet" : "Your Celo wallet"}
             </label>
-            <input
-              type="text"
-              required
-              placeholder="0x..."
-              value={clipperWallet}
-              onChange={(e) => setClipperWallet(e.target.value)}
-              className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 font-mono text-[13.5px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none transition focus:border-[#0D0E11]"
-            />
+            {inMiniPay ? (
+              <p className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 font-mono text-[13.5px] text-[#0D0E11]">
+                {walletValid ? `${clipperWallet.slice(0, 6)}…${clipperWallet.slice(-4)}` : "Connecting…"}
+              </p>
+            ) : (
+              <input
+                type="text"
+                required
+                placeholder="0x… (MiniPay or any Celo wallet)"
+                value={clipperWallet}
+                onChange={(e) => setClipperWallet(e.target.value)}
+                className="w-full rounded-xl border border-[#D8DCE4] bg-white px-4 py-3 font-mono text-[13.5px] text-[#0D0E11] placeholder:text-[#9CA3AF] outline-none transition focus:border-[#0D0E11]"
+              />
+            )}
           </div>
         </div>
+
+        {walletValid && selfVerified === true && (
+          <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-[13px] text-[#166534]">
+            <strong>Verified human with Self.</strong> You can earn up to ${selectedCampaign?.maxPerClipUsdt ?? 3} a Short and get the
+            one time bonus. The bonus is once per person, across all your wallets and channels.
+          </div>
+        )}
+        {walletValid && selfVerified === false && (
+          <div className="rounded-xl border border-[#E6E8EE] bg-[#F8F9FB] px-4 py-3.5 text-[13px] text-[#374151]">
+            <p>
+              <strong className="text-[#0D0E11]">Earn more by verifying you are a real person.</strong> Unverified clippers earn up to $
+              {selectedCampaign?.unverifiedMaxPerClipUsdt ?? 1.5} a Short. Verified clippers earn up to $
+              {selectedCampaign?.maxPerClipUsdt ?? 3} and get the bonus on any channel. You scan your passport once in the free
+              Self app; ClipPay never sees it.
+            </p>
+            {!selfLink ? (
+              <button
+                type="button"
+                onClick={() => void startSelf()}
+                disabled={selfStarting}
+                className="mt-3 rounded-full bg-[#0D0E11] px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+              >
+                {selfStarting ? "Opening…" : "Verify with Self"}
+              </button>
+            ) : (
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <a
+                  href={selfLink.deepLink}
+                  className="rounded-full bg-[#0D0E11] px-4 py-2 text-[13px] font-semibold text-white"
+                >
+                  Open the Self app
+                </a>
+                <img src={selfLink.scanUrl} alt="Scan with the Self app" className="h-28 w-28 rounded-lg border border-[#E6E8EE]" />
+                <span className="text-[12.5px] text-[#6B7280]">Waiting for your scan… this updates by itself.</span>
+              </div>
+            )}
+          </div>
+        )}
 
         {ownershipCode && (
           <div className="rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3.5">
@@ -370,6 +470,7 @@ export function ClaimPayoutTab({
                   ok={preview.evaluation.checks.ownershipTagPassed}
                 />
                 <CheckRow label="It is a Short (3 minutes or less)" ok={preview.evaluation.checks.isShortPassed} />
+                <CheckRow label="Verified human with Self (bonus and higher cap)" ok={Boolean(preview.evaluation.checks.humanVerified)} />
                 <CheckRow
                   label={`Channel can get the bonus${preview.evaluation.metrics.channelAgeDays != null ? ` (${preview.evaluation.metrics.channelAgeDays} days old, ${preview.evaluation.metrics.channelSubscribers ?? "hidden"} subscribers)` : ""}`}
                   ok={Boolean(preview.evaluation.checks.channelEstablished)}

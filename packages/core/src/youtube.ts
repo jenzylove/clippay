@@ -27,6 +27,8 @@ export interface ClipCampaignRules {
   postBonusUsdt?: number;
   minChannelAgeDays?: number;
   minChannelSubscribers?: number;
+  /** Per Short cap for clippers who have not verified with Self */
+  unverifiedMaxPerClipUsdt?: number;
 }
 
 /** Textile FX v2 will not fill a sell below 1 USD₮, so smaller earnings wait until they reach this. */
@@ -66,6 +68,7 @@ export interface ClipEvaluationResult {
     promptInjectionSignals: string[];
     channelEstablished: boolean;
     channelBonusAlreadyPaid: boolean;
+    humanVerified: boolean;
   };
   metrics: {
     totalViews: number;
@@ -77,6 +80,7 @@ export interface ClipEvaluationResult {
     postBonusUsdt: number;
     channelAgeDays: number | null;
     channelSubscribers: number | null;
+    perClipCapUsdt: number;
   };
   payoutUsdt: number;
 }
@@ -282,6 +286,9 @@ export function evaluateClipSubmission(params: {
   allowPreExistingVideo?: boolean;
   channel?: YouTubeChannelInfo | null;
   channelBonusAlreadyPaid?: boolean;
+  /** Self verified human behind the payout wallet, if any */
+  humanVerified?: boolean;
+  humanBonusAlreadyPaid?: boolean;
   now?: number;
 }): ClipEvaluationResult {
   const {
@@ -293,6 +300,8 @@ export function evaluateClipSubmission(params: {
     allowPreExistingVideo = false,
     channel = null,
     channelBonusAlreadyPaid = false,
+    humanVerified = false,
+    humanBonusAlreadyPaid = false,
     now = Date.now(),
   } = params;
   const reasons: string[] = [];
@@ -365,9 +374,15 @@ export function evaluateClipSubmission(params: {
   if (offersBonus && previouslyPaidUsdt === 0) {
     if (channelBonusAlreadyPaid) {
       notes.push("This channel already got its one time bonus.");
+    } else if (humanVerified) {
+      if (humanBonusAlreadyPaid) {
+        notes.push("You already got your one time bonus. It is once per person, across all your wallets and channels.");
+      } else {
+        postBonusUsdt = campaign.postBonusUsdt ?? 0;
+      }
     } else if (!channelEstablished) {
       notes.push(
-        `The $${campaign.postBonusUsdt} bonus is for channels at least ${minAgeDays} days old with ${minSubs} or more public subscribers.`
+        `Verify with Self to get the $${campaign.postBonusUsdt} bonus, or use a channel at least ${minAgeDays} days old with ${minSubs} or more subscribers.`
       );
     } else {
       postBonusUsdt = campaign.postBonusUsdt ?? 0;
@@ -386,7 +401,10 @@ export function evaluateClipSubmission(params: {
   }
   const viewEarningsUsdt = (deltaViews / 1000) * campaign.ratePer1kUsdt;
 
-  const clipRoomLeft = Math.max(0, campaign.maxPerClipUsdt - previouslyPaidUsdt);
+  const perClipCap = humanVerified
+    ? campaign.maxPerClipUsdt
+    : Math.min(campaign.maxPerClipUsdt, campaign.unverifiedMaxPerClipUsdt ?? campaign.maxPerClipUsdt);
+  const clipRoomLeft = Math.max(0, perClipCap - previouslyPaidUsdt);
   const remainingCampaignBudget = Math.max(0, campaign.totalBudgetUsdt - campaign.spentUsdt);
   const cappedPayoutUsdt = Math.min(
     viewEarningsUsdt + postBonusUsdt,
@@ -398,7 +416,11 @@ export function evaluateClipSubmission(params: {
   if (remainingCampaignBudget < MIN_SETTLEMENT_USDT) {
     reasons.push("This campaign has run out of budget.");
   } else if (clipRoomLeft <= 0) {
-    reasons.push(`This Short already earned the most a clip can earn ($${campaign.maxPerClipUsdt}).`);
+    reasons.push(
+      humanVerified
+        ? `This Short already earned the most a clip can earn ($${perClipCap}).`
+        : `This Short reached the $${perClipCap} limit for unverified clippers. Verify with Self to earn up to $${campaign.maxPerClipUsdt} a Short.`
+    );
   } else if (payoutUsdt < MIN_SETTLEMENT_USDT) {
     reasons.push(
       `This Short has earned $${payoutUsdt.toFixed(2)} so far. Payouts go out once it has earned $${MIN_SETTLEMENT_USDT}. Come back when it has more views.`
@@ -429,6 +451,7 @@ export function evaluateClipSubmission(params: {
       promptInjectionSignals,
       channelEstablished,
       channelBonusAlreadyPaid,
+      humanVerified,
     },
     metrics: {
       totalViews: video.viewCount,
@@ -440,6 +463,7 @@ export function evaluateClipSubmission(params: {
       postBonusUsdt,
       channelAgeDays,
       channelSubscribers: channel?.subscriberCount ?? null,
+      perClipCapUsdt: perClipCap,
     },
     payoutUsdt: approved ? payoutUsdt : 0,
   };

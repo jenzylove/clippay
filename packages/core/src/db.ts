@@ -57,6 +57,7 @@ export interface CampaignRecord {
   postBonusUsdt?: number;
   minChannelAgeDays?: number;
   minChannelSubscribers?: number;
+  unverifiedMaxPerClipUsdt?: number;
   /** Outside brand funding: the wallet the brand pays from, and the deposit that made it live */
   funderWallet?: string;
   fundingAmountAtomic?: string;
@@ -90,6 +91,8 @@ export interface SubmissionRecord {
   createdAt: string;
   channelId?: string;
   bonusUsdt?: number;
+  /** Self human nullifier behind the payout wallet, when verified */
+  humanNullifier?: string;
 }
 
 export interface ProofRecord {
@@ -208,6 +211,7 @@ export const LIVE_CAMPAIGN_SEED = {
   minChannelAgeDays: 30,
   minChannelSubscribers: 25,
   maxPerClipUsdt: 3,
+  unverifiedMaxPerClipUsdt: 1.5,
   totalBudgetUsdt: 10,
   allowPreExistingVideo: true,
   createdAt: "2026-12-05T23:00:00.000Z",
@@ -276,6 +280,7 @@ export class ClipPayDatabase {
           postBonusUsdt: LIVE_CAMPAIGN_SEED.postBonusUsdt,
           minChannelAgeDays: LIVE_CAMPAIGN_SEED.minChannelAgeDays,
           minChannelSubscribers: LIVE_CAMPAIGN_SEED.minChannelSubscribers,
+          unverifiedMaxPerClipUsdt: LIVE_CAMPAIGN_SEED.unverifiedMaxPerClipUsdt,
           allowPreExistingVideo: LIVE_CAMPAIGN_SEED.allowPreExistingVideo,
         });
       }
@@ -293,6 +298,7 @@ export class ClipPayDatabase {
       postBonusUsdt: LIVE_CAMPAIGN_SEED.postBonusUsdt,
       minChannelAgeDays: LIVE_CAMPAIGN_SEED.minChannelAgeDays,
       minChannelSubscribers: LIVE_CAMPAIGN_SEED.minChannelSubscribers,
+      unverifiedMaxPerClipUsdt: LIVE_CAMPAIGN_SEED.unverifiedMaxPerClipUsdt,
       altanaWalletAddress:
         process.env.ALTANA_WALLET_ADDRESS?.trim() || "0xEBCd0e067A9d5f8DC326ae33e65a790f99bf28da",
       altanaSessionId: "env_session",
@@ -331,6 +337,13 @@ export class ClipPayDatabase {
   hasChannelReceivedBonus(campaignId: string, channelId: string): boolean {
     return this.listSubmissions(campaignId).some(
       (s) => s.status === "paid" && s.channelId === channelId && (s.bonusUsdt ?? 0) > 0
+    );
+  }
+
+  /** For Self verified clippers the bonus is once per person, across all their wallets and channels. */
+  hasHumanReceivedBonus(campaignId: string, humanNullifier: string): boolean {
+    return this.listSubmissions(campaignId).some(
+      (s) => s.status === "paid" && s.humanNullifier === humanNullifier && (s.bonusUsdt ?? 0) > 0
     );
   }
 

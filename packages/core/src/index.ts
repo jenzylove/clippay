@@ -8,3 +8,4 @@ export * from "./self.js";
 export * from "./youtube.js";
 export * from "./db.js";
 export * from "./ledger.js";
+export * from "./humanTier.js";
