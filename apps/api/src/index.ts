@@ -524,7 +524,7 @@ app.post("/api/preview-video", async (c) => {
 
     return c.json({ video, evaluation });
   } catch (err) {
-    const msg = err instanceof Error && /Paste a YouTube|could not find|not supported/.test(err.message) ? err.message : null;
+    const msg = err instanceof Error && /Paste a YouTube|Paste the link|could not find|not supported|has no video/.test(err.message) ? err.message : null;
     return c.json({ error: msg ?? "We could not read that clip. Check that the link is right and the video is public." }, 400);
   }
 });
@@ -719,7 +719,7 @@ async function settleClip(input: SettleInput): Promise<SettleResult> {
   try {
     video = await fetchLiveClip(input.videoUrl);
   } catch (err) {
-    const msg = err instanceof Error && /Paste a YouTube|could not find|not supported/.test(err.message) ? err.message : null;
+    const msg = err instanceof Error && /Paste a YouTube|Paste the link|could not find|not supported|has no video/.test(err.message) ? err.message : null;
     return {
       status: 400,
       body: { error: msg ?? "We could not read that clip. Check that the link is right and the video is public." },
