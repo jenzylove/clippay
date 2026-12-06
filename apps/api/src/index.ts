@@ -689,6 +689,10 @@ interface SettleInput {
   payoutCurrency: SupportedLocalCurrency;
   source: SettleSource;
   judgePass?: string;
+  /** A judge plays the brand: the word their clip must mention */
+  requiredTagOverride?: string;
+  /** Run every check, never pay */
+  dryRun?: boolean;
 }
 
 interface SettleResult {
@@ -712,7 +716,7 @@ async function settleClip(input: SettleInput): Promise<SettleResult> {
   try {
     video = await fetchLiveClip(input.videoUrl);
   } catch (err) {
-    const msg = err instanceof Error && /Paste a YouTube|could not find/.test(err.message) ? err.message : null;
+    const msg = err instanceof Error && /Paste a YouTube|could not find|not supported/.test(err.message) ? err.message : null;
     return {
       status: 400,
       body: { error: msg ?? "We could not read that clip. Check that the link is right and the video is public." },
@@ -742,7 +746,7 @@ async function settleClip(input: SettleInput): Promise<SettleResult> {
   const hs = await humanStanding(campaign.id, input.clipperWallet);
   const evaluation = evaluateClipSubmission({
     video,
-    campaign,
+    campaign: input.requiredTagOverride ? { ...campaign, requiredTag: input.requiredTagOverride } : campaign,
     ...(video.platform === "youtube"
       ? await channelStanding(campaign.id, video.channelId)
       : { channel: null, channelBonusAlreadyPaid: db.hasChannelReceivedBonus(campaign.id, video.channelId) }),
@@ -755,6 +759,10 @@ async function settleClip(input: SettleInput): Promise<SettleResult> {
     previouslyPaidUsdt: db.getPreviouslyPaidUsdt(campaign.id, video.videoId),
     allowPreExistingVideo: campaign.allowPreExistingVideo,
   });
+
+  if (input.dryRun) {
+    return { status: 200, body: { approved: evaluation.approved, dryRun: true, evaluation, video } };
+  }
 
   if (!evaluation.approved) {
     // Not ready yet (or not eligible): the agent keeps watching real claims and pays when views grow
@@ -907,15 +915,71 @@ const judgeSchema = z.object({
   videoUrl: z.string().min(5),
   clipperWallet: z.string().regex(/^0x[a-fA-F0-9]{40}$/, "Enter a valid Celo wallet address"),
   payoutCurrency: z.enum(LOCAL_CORRIDOR_SYMBOLS as [SupportedLocalCurrency, ...SupportedLocalCurrency[]]),
+  brandWord: z.string().trim().min(2).max(30),
+});
+
+function judgePassList(): string[] {
+  return (process.env.JUDGE_PASSES ?? "")
+    .split(",")
+    .map((p) => p.trim().toUpperCase())
+    .filter(Boolean);
+}
+
+/** A popular public Short that never mentions the judge's brand: the cheat test */
+const CHEAT_CLIP_URL = "https://www.youtube.com/shorts/6CNlfGZIDCM";
+
+app.post("/api/judge/cheat", async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { pass?: string; brandWord?: string } | null;
+  const pass = String(body?.pass ?? "").trim().toUpperCase();
+  const brandWord = String(body?.brandWord ?? "").trim();
+  if (!judgePassList().includes(pass)) return c.json({ error: "That judge pass is not valid." }, 403);
+  if (brandWord.length < 2 || brandWord.length > 30) return c.json({ error: "Set the word your clip must mention first." }, 400);
+  const r = await settleClip({
+    campaignId: JUDGE_CAMPAIGN_ID,
+    videoUrl: CHEAT_CLIP_URL,
+    clipperWallet: "0x000000000000000000000000000000000000dEaD",
+    payoutCurrency: "cNGN",
+    source: "judge",
+    requiredTagOverride: brandWord,
+    dryRun: true,
+  });
+  const ev = r.body.evaluation as { approved?: boolean; checks?: Record<string, unknown> } | undefined;
+  const video = r.body.video as { title?: string; channelTitle?: string; viewCount?: number } | undefined;
+  return c.json({
+    refused: !ev?.approved,
+    mentionsBrand: Boolean(ev?.checks?.brandMentionPassed),
+    clip: video ? { title: video.title, channelTitle: video.channelTitle, viewCount: video.viewCount, url: CHEAT_CLIP_URL } : null,
+  });
+});
+
+/** The brand side, live: where the money sits and what the agent's key is allowed to do */
+app.get("/api/judge/brand", async (c) => {
+  const raw = process.env.ALTANA_SESSION_JSON?.trim();
+  if (!raw) return c.json({ error: "Payouts are not switched on yet." }, 503);
+  const s = JSON.parse(raw) as {
+    walletAddress: string;
+    expiry: number;
+    permissions?: { calls?: unknown[]; spend?: Array<{ token: string; limit: string | number; period: string }> };
+  };
+  const usdtCap = s.permissions?.spend?.find((x) => x.token.toLowerCase() === CELO_TOKENS.USDT.address.toLowerCase());
+  const balance = await getTokenBalance(CELO_TOKENS.USDT.address, s.walletAddress as Address).catch(() => null);
+  const judge = db.getCampaign(JUDGE_CAMPAIGN_ID);
+  return c.json({
+    walletAddress: s.walletAddress,
+    balanceUsdt: balance ? Number(balance.formatted) : null,
+    dailyCapUsdt: usdtCap ? Number(usdtCap.limit) / 1e6 : null,
+    allowedContracts: s.permissions?.calls?.length ?? 0,
+    keyExpiresAt: new Date(s.expiry * 1000).toISOString(),
+    judgeBudgetLeftUsdt: judge ? Math.max(0, judge.totalBudgetUsdt - judge.spentUsdt) : null,
+    grantTx: "https://celoscan.io/tx/0xab0615fafc2844917820fb23af31d4483543de56865274a4b121734269853f4a",
+    revokeTx: "https://celoscan.io/tx/0x8fe7f1faf53daa0231affc57fb0d5f29c423880b3d356d4704887e581ca3d43f",
+  });
 });
 
 app.post("/api/judge/try", async (c) => {
   const parsed = judgeSchema.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) return c.json({ error: "Enter your judge pass, a clip link and a wallet." }, 400);
-  const valid = (process.env.JUDGE_PASSES ?? "")
-    .split(",")
-    .map((p) => p.trim().toUpperCase())
-    .filter(Boolean);
+  if (!parsed.success) return c.json({ error: "Enter your judge pass, your brand word, a clip link and a wallet." }, 400);
+  const valid = judgePassList();
   const pass = parsed.data.pass.toUpperCase();
   if (!valid.includes(pass)) return c.json({ error: "That judge pass is not valid." }, 403);
   if (db.isJudgePassUsed(pass)) {
@@ -928,6 +992,7 @@ app.post("/api/judge/try", async (c) => {
     payoutCurrency: parsed.data.payoutCurrency,
     source: "judge",
     judgePass: pass,
+    requiredTagOverride: parsed.data.brandWord,
   });
   return c.json(result.body, result.status);
 });

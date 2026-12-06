@@ -109,6 +109,21 @@ describe("Judge pass and the agent's own re-checks", () => {
     expect(botted.approved).toBe(false);
   });
 
+  it("still holds a judge's clip to the brand word the judge set", () => {
+    const brand = { ...JUDGE, requiredTag: "Celo" };
+    const off = evaluateClipSubmission({
+      video: shortFor(WALLET_A, { title: "Cello music", description: "strings" }),
+      campaign: brand, clipperWallet: WALLET_A, previouslyPaidViews: 0, allowPreExistingVideo: true, judgePass: true, now: NOW,
+    });
+    expect(off.approved).toBe(false);
+    expect(off.checks.brandMentionPassed).toBe(false);
+    const on = evaluateClipSubmission({
+      video: shortFor(WALLET_A, { title: "Paid on Celo in seconds", description: "x" }),
+      campaign: brand, clipperWallet: WALLET_A, previouslyPaidViews: 0, allowPreExistingVideo: true, judgePass: true, now: NOW,
+    });
+    expect(on.approved).toBe(true);
+  });
+
   it("keeps a watch list of claimed clips and drops them after 14 days", () => {
     const db = new ClipPayDatabase(undefined, { memoryOnly: true });
     db.importState(null);

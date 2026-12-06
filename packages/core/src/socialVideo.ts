@@ -37,6 +37,9 @@ const CACHE_MS = 5 * 60_000;
 
 export async function fetchLiveClip(url: string): Promise<LiveClip> {
   const platform = detectPlatform(url);
+  if (!platform && /(^|\/\/)(www\.)?(x|twitter)\.com\//i.test(url.trim())) {
+    throw new Error("X posts are not supported yet. Paste a YouTube Short, TikTok or Instagram Reel.");
+  }
   if (!platform) throw new Error("Paste a YouTube Short, TikTok or Instagram Reel link.");
   const key = url.trim();
   const hit = cache.get(key);

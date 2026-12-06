@@ -328,7 +328,6 @@ export function evaluateClipSubmission(params: {
   }
 
   const brandMentionPassed =
-    judgePass ||
     campaign.requiredTag.trim() === "" ||
     lowerFullText.includes(campaign.requiredTag.trim().toLowerCase());
   if (!brandMentionPassed) {
