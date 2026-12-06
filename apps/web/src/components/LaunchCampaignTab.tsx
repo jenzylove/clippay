@@ -149,14 +149,15 @@ export function LaunchCampaignTab({ campaigns, onChanged }: Props) {
 
           <button
             type="submit"
-            disabled={submitting || !brandName.trim() || !title.trim() || !link.trim() || !tag.trim()}
+            disabled
             className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0D0E11] px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-[#E63946] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-            {submitting ? "Setting it up…" : `Continue to payment`}
+            <ArrowRight className="h-4 w-4" />
+            Create your brand wallet
           </button>
           <p className="text-center text-[12.5px] text-[#6B7280]">
-            Next, you send ${budget} in USD₮ from MiniPay or any Celo wallet. Your bounty goes live the moment it arrives.
+            Your budget stays in your own wallet. ClipPay only gets a capped key to pay clippers from it, and you can take
+            that key back at any time.
           </p>
         </form>
 
