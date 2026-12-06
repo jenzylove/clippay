@@ -34,6 +34,17 @@ const MAINNET_CONTRACTS = [
   },
 ];
 
+const PROOF_NAMES: Record<string, string> = {
+  x402_settlement: "x402 payment",
+  textile_fx_payout: "Textile FX payout",
+  altana_session_grant: "Altana key given",
+  altana_session_revoke: "Altana key switched off",
+  altana_cap_revert: "Altana limit held",
+  erc8004_register: "Agent identity",
+  brand_funding: "Brand funding",
+  agent_data_purchase: "Agent bought view data",
+};
+
 export default function ProofPage() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [proofs, setProofs] = useState<ProofItem[]>([]);
@@ -137,7 +148,7 @@ export default function ProofPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span className="font-mono text-[11px] font-semibold uppercase text-[#1C34FF]">
-                      {p.category}
+                      {PROOF_NAMES[p.category] ?? "On chain proof"}
                     </span>
                     <span className="text-[14.5px] font-semibold text-[#0D0F2E]">{p.label}</span>
                   </div>
