@@ -6,6 +6,7 @@ import { TopNav } from "@/components/TopNav";
 import { HeroPlayhead } from "@/components/HeroPlayhead";
 import { PayoutCalculatorSection } from "@/components/PayoutCalculatorSection";
 import { LandingSections } from "@/components/LandingSections";
+import { ComparisonSection } from "@/components/ComparisonSection";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export default function HomePage() {
@@ -38,6 +39,7 @@ export default function HomePage() {
       <main>
         <HeroPlayhead corridors={corridors} />
         <PayoutCalculatorSection corridors={corridors} />
+        <ComparisonSection />
         <LandingSections campaigns={campaigns} />
       </main>
       <SiteFooter builderCode={health?.builderCode} />

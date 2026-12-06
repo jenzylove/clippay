@@ -675,6 +675,7 @@ app.get("/api/ownership-code", (c) => {
 // capped Altana session key  4) write the receipt to the durable ledger
 // -----------------------------------------------------------------------------
 app.post("/api/claim", async (c) => {
+  const claimStartedAt = Date.now();
   const idempotencyKey = c.req.header("Idempotency-Key")?.trim();
   if (idempotencyKey) {
     const cached = getCachedIdempotentClaim(idempotencyKey);
@@ -798,6 +799,7 @@ app.post("/api/claim", async (c) => {
     textileTxHash: settlement.txHash,
     erc8004TxHash: null,
     erc8021Verified: settlement.erc8021Verified,
+    settledInMs: Date.now() - claimStartedAt,
   });
   db.recordProof({
     id: `prf_${crypto.randomUUID().slice(0, 8)}`,

@@ -77,6 +77,7 @@ export interface Submission {
   clipperAgentId: string;
   clipperWallet: string;
   payoutCurrency: LocalCurrency;
+  settledInMs?: number;
   verifiedViews: number;
   paidDeltaViews: number;
   payoutUsdt: number;

@@ -93,6 +93,8 @@ export interface SubmissionRecord {
   bonusUsdt?: number;
   /** Self human nullifier behind the payout wallet, when verified */
   humanNullifier?: string;
+  /** Measured time from the claim request to the payout transaction confirming */
+  settledInMs?: number;
 }
 
 export interface ProofRecord {
